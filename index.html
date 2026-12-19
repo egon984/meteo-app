@@ -535,7 +535,7 @@ function renderMain(){
     const wet = d.rain != null && d.rain >= .1;
     return `<button data-day="${idx}">
       <span class="rel${d.rel!=null && d.rel<60 ? ' low':''}">${d.rel==null ? '' : d.rel+'%'}</span>
-      ${icon(d.code, 1)}
+      ${idx === 0 ? todayIcon(d) : icon(d.code, 1)}
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
       <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
       <span class="mn">${Math.round(d.tmin)}°</span><span class="mx">${Math.round(d.tmax)}°</span></button>`;
@@ -546,6 +546,24 @@ function renderMain(){
     `Modello: ${esc(modelName(data.model))}${short}<br>Aggiornato alle ${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} · <a href="https://open-meteo.com/">Dati meteo di Open-Meteo.com</a>`;
 }
 
+// «Oggi»: l'icona riguarda solo le ore che restano, e di notte usa la luna
+function todayIcon(d){
+  const c = data.current, now = (c.time || '').slice(0,13) + ':00';
+  const rest = data.hours.filter(h => h.time >= now && h.time.startsWith(d.date) && h.code != null);
+  if (!rest.length) return icon(c.code ?? d.code, c.day);
+  const codes = rest.map(h => h.code), rain = rest.reduce((a, h) => a + (h.rain || 0), 0);
+  let code;
+  if (codes.some(x => x >= 95)) code = 95;
+  else if (rain >= .5) {
+    const snow = codes.filter(x => (x >= 71 && x <= 77) || x === 85 || x === 86).length;
+    const wet = rest.filter(h => (h.rain || 0) >= .1).length;
+    code = snow > wet / 2 ? (rain < 3 ? 71 : 73) : codes.some(x => x >= 80 && x <= 82) ? 80 : rain < 5 ? 61 : rain < 15 ? 63 : 65;
+  } else if (rain >= .1) code = 51;
+  else if (codes.filter(x => x === 45 || x === 48).length > rest.length / 2) code = 45;
+  else { const n = [0,0,0,0]; codes.forEach(x => n[Math.min(x, 3)]++); code = n.indexOf(Math.max(...n)); }
+  // codice «rovesci» con il sole: solo se è ancora giorno
+  return icon(code, c.day);
+}
 function hoursFor(i){
   const d = data.days[i]; if (!d) return [];
   const start = d.date + 'T01:00', end = (i===0 ? addDay(d.date,1)+'T06:00' : addDay(d.date,1)+'T00:00');
