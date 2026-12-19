@@ -286,8 +286,8 @@ const sun = (cx,cy,r) => {
   let rays = '';
   for (let i=0;i<12;i++){ const a=i*Math.PI/6, c=Math.cos(a), n=Math.sin(a);
     rays += `M${(cx+c*(r+4)).toFixed(1)} ${(cy+n*(r+4)).toFixed(1)}L${(cx+c*(r+8.5)).toFixed(1)} ${(cy+n*(r+8.5)).toFixed(1)}`; }
-  return `<g fill="none" stroke-linecap="round"><path d="${rays}" stroke="${INK}" stroke-width="5.6"/><path d="${rays}" stroke="#ffa51f" stroke-width="3"/></g>
-  <circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffd83a" stroke="${INK}" stroke-width="2.4"/>
+  return `<path d="${rays}" fill="none" stroke="#ffa51f" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffd83a" stroke="#f5a623" stroke-width="1.6"/>
   <path d="M${cx-r*.55} ${cy-r*.1}a${r*.6} ${r*.6} 0 0 1 ${r*.45} ${-r*.45}" fill="none" stroke="#fff6c2" stroke-width="2.2" stroke-linecap="round"/>`;
 };
 const moon = (cx,cy,r) => `<path d="M${cx+r*.35} ${cy-r}A${r} ${r} 0 1 0 ${cx+r} ${cy+r*.35}A${r*.8} ${r*.8} 0 0 1 ${cx+r*.35} ${cy-r}Z" fill="#ffe27a" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
