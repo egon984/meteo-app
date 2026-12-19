@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #mdl{position:absolute;left:50%;transform:translateX(-50%);top:136px;height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
 #mdl span{overflow:hidden;text-overflow:ellipsis}
 #mdl b{font-weight:600;color:#fff}
-.st{color:#ffd21f;margin-right:5px}
+.st{color:#ffd21f;margin-left:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 #days button{display:grid;grid-template-columns:44px 40px 1fr 22px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 6px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
@@ -193,6 +193,29 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
   </div>
 </section>
 
+<!-- Preferenze -->
+<style>
+#prefs .act{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;border-bottom:1px solid var(--line);text-align:left;font-size:17px}
+#prefs .act:last-child{border-bottom:0}
+#prefs .act small{display:block;font-size:13px;color:#a9b8d4}
+#prefs .ok{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:#183262;font-size:14px;color:#dbe5f7;display:none}
+#prefs .ok.err{background:#4a1d2a}
+</style>
+<section id="prefs" class="screen">
+  <div class="top shadow">
+    <button class="back round" data-back><svg width="13" height="22" viewBox="0 0 13 22"><path d="M11 2 2 11l9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Indietro</button>
+    <div class="ttl"><b>Preferenze</b></div>
+  </div>
+  <div class="scroll">
+    <div class="panel">
+      <button class="act" id="prefExport"><span>Esporta le preferenze<small>Salva un file con località preferite, modello predefinito e modelli con la stellina</small></span></button>
+      <button class="act" id="prefImport"><span>Importa le preferenze<small>Carica un file esportato prima: sostituisce le preferenze attuali</small></span></button>
+    </div>
+    <input type="file" id="prefFile" accept=".json,application/json" hidden>
+    <div class="ok" id="prefMsg" role="status"></div>
+  </div>
+</section>
+
 <!-- Informazioni -->
 <style>
 #about .card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 20px;gap:6px}
@@ -246,6 +269,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 </style>
 <div id="scrim2" class="scrim"><div id="favPop" role="menu"></div></div>
 <div id="scrim" class="scrim"><div id="pop" role="menu">
+  <button data-act="prefs">Preferenze</button>
   <button data-act="about">Informazioni</button>
 </div></div>
 
@@ -612,7 +636,7 @@ function renderFavs(){
       : '<div class="none">Nessuna località preferita. Tocca il cuore per aggiungere quella che stai guardando.</div>') +
     `<button class="act" data-search>Cerca un'altra località…</button>`;
 }
-function mdlLabel(){ return (store.get('stars', []).includes(model) ? '<span class="st">★</span>' : '') + esc(modelName(model)) + (AI.includes(model) ? '<span class="ia">IA</span>' : ''); }
+function mdlLabel(){ return esc(modelName(model)) + (store.get('stars', []).includes(model) ? '<span class="st">★</span>' : '') + (AI.includes(model) ? '<span class="ia">IA</span>' : ''); }
 // ✓ = modello predefinito (quello salvato); il modello raggiunto con lo swipe è solo «in uso ora»
 // ★ = modello preferito: i preferiti stanno in cima e sono quelli tra cui scorre lo swipe
 function renderModels(){
@@ -676,6 +700,7 @@ let pushed = 0, ignorePop = 0;
 function go(id){
   const cur = stack[stack.length-1]; if (cur === id) return;
   if (id==='models') renderModels();
+  if (id==='prefs') $('prefMsg').style.display = 'none';
   if (id==='search') { $('q').value=''; renderResults([]); try { $('q').focus({preventScroll:true}); } catch {} }
   stack.push(id); slide(cur, id, true);
   try { history.pushState({s:id}, ''); pushed++; } catch {}
@@ -844,6 +869,43 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     }, 160);
   };
   sc.addEventListener('touchend', end); sc.addEventListener('touchcancel', end);
+}
+
+// ---------- Preferenze: esporta e importa ----------
+{
+  const msg = (t, err) => { const m = $('prefMsg'); m.textContent = t; m.classList.toggle('err', !!err); m.style.display = 'block'; };
+  const pack = () => ({app:'meteo', version:1, exported:new Date().toISOString(),
+    place:store.get('place', DEFAULT_PLACE), favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', [])});
+  $('prefExport').addEventListener('click', async () => {
+    const d = new Date(), name = `meteo-preferenze-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+    const file = new File([JSON.stringify(pack(), null, 2)], name, {type:'application/json'});
+    try {
+      if (navigator.canShare?.({files:[file]})) { await navigator.share({files:[file], title:'Preferenze di Meteo'}); msg('Preferenze esportate.'); return; }
+    } catch (e) { if (e.name === 'AbortError') return; }
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      msg('Preferenze esportate nel file ' + name + '.');
+    } catch { msg('Questo browser non permette di salvare il file.', true); }
+  });
+  $('prefImport').addEventListener('click', () => $('prefFile').click());
+  $('prefFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j?.app !== 'meteo') throw new Error('non è un file di Meteo');
+      const okPlace = x => x && typeof x.name === 'string' && Number.isFinite(+x.lat) && Number.isFinite(+x.lon);
+      const clean = x => ({name:String(x.name), sub:String(x.sub ?? ''), lat:+x.lat, lon:+x.lon});
+      const ids = MODELS.flatMap(([, l]) => l.map(m => m[0]));
+      if (Array.isArray(j.favs)) favs = j.favs.filter(okPlace).map(clean), store.set('favs', favs);
+      if (Array.isArray(j.stars)) store.set('stars', j.stars.filter(x => ids.includes(x)));
+      if (ids.includes(j.model)) { model = j.model; store.set('model', model); }
+      if (okPlace(j.place)) { place = clean(j.place); store.set('place', place); }
+      data = store.get('data.'+key(place)+'.'+model, null);
+      renderMain(); refresh(true);
+      msg('Preferenze importate.');
+    } catch (err) { msg('Non riesco a leggere il file: ' + err.message + '.', true); }
+  });
 }
 
 // Versione dal nome della cache del service worker
