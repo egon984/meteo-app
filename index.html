@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Meteo</title>
-<meta name="claude:search" content="Web app del meteo con previsioni per sette giorni e dettaglio ora per ora: temperatura, pioggia in millimetri con una provetta che si riempie, qualità dell'aria e vento con freccia di direzione. Si cerca una località, si salvano i preferiti e si sceglie il modello meteorologico, compresa una media di più modelli. Grafica blu scuro con icone di sole e nuvole, simile alle app meteo per telefono.">
+<meta name="claude:search" content="Web app del meteo con previsioni per due settimane e dettaglio ora per ora: temperatura, pioggia in millimetri con una provetta che si riempie, qualità dell'aria e vento con freccia di direzione. Si cerca una località, si salvano i preferiti e si sceglie il modello meteorologico, compresa una media di più modelli. Grafica blu scuro con icone di sole e nuvole, simile alle app meteo per telefono.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#24447f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@ if (matchMedia('(pointer: coarse)').matches) {
 :root{
   --bg:#24447f; --panel:#0f1e3b; --line:#38496a; --btn:#1d3868; --btn-line:#34508a;
   --ink:#fff; --dim:#c9d3e6; --blue:#4a86f0; --ease:cubic-bezier(.32,.45,.25,1);
-  --dur:410ms; --safe-top:calc(env(safe-area-inset-top) + 16px); --safe-bottom:env(safe-area-inset-bottom);
+  --dur:410ms; --safe-top:calc(env(safe-area-inset-top) + 34px); --safe-bottom:env(safe-area-inset-bottom);
   color-scheme:dark;
 }
 @media (min-width:860px){:root{--dur:290ms}}
@@ -189,7 +189,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
   <div class="scroll"><div class="panel card">
     <img src="icon-192.png" alt="">
     <h2>Meteo</h2>
-    <p>Previsioni di sette giorni, ora per ora, con il modello che preferisci.</p>
+    <p>Previsioni di due settimane, ora per ora, con il modello che preferisci.</p>
     <p>Realizzata da Frederic Bontemps</p>
     <p id="ver">Versione –</p>
     <p><a href="https://github.com/egon984/meteo-app">Codice sorgente</a></p>
@@ -339,7 +339,7 @@ const HOURLY = 'temperature_2m,weather_code,precipitation,snowfall,cloud_cover,w
 const DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum';
 const CURRENT = 'temperature_2m,weather_code,is_day';
 function url(p, models){
-  let u = `${API}?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&forecast_days=7&current=${CURRENT}&hourly=${HOURLY}&daily=${DAILY}`;
+  let u = `${API}?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&forecast_days=14&current=${CURRENT}&hourly=${HOURLY}&daily=${DAILY}`;
   if (models && models !== 'best_match') u += '&models=' + models;
   return u;
 }

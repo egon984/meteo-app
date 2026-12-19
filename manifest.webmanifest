@@ -1,7 +1,7 @@
 {
   "name": "Meteo",
   "short_name": "Meteo",
-  "description": "Previsioni meteo di sette giorni, ora per ora, con il modello che preferisci.",
+  "description": "Previsioni meteo di due settimane, ora per ora, con il modello che preferisci.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
