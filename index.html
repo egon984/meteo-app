@@ -84,6 +84,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #mdl{position:absolute;left:50%;transform:translateX(-50%);top:136px;height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
 #mdl span{overflow:hidden;text-overflow:ellipsis}
 #mdl b{font-weight:600;color:#fff}
+.ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 #days button{display:grid;grid-template-columns:44px 40px 1fr 22px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 6px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
 #days .rel{font-size:11px;letter-spacing:.2px;justify-self:center;padding-bottom:1px}
@@ -283,13 +284,14 @@ const W = lead => SMART.map(m => weight(m, lead));
 
 const MODELS = [
   ['', [['best_match','Best match','Predefinito, come Mousam'],['smart','Smart','Media pesata dei modelli disponibili']]],
-  ['ECMWF', [['ecmwf_ifs','ECMWF IFS HRES 9 km'],['ecmwf_ifs025','ECMWF IFS 0,25°'],['ecmwf_aifs025_single','ECMWF AIFS 0,25°','Intelligenza artificiale']]],
-  ['DWD (Germania)', [['dwd_icon_seamless','ICON Seamless'],['dwd_icon_global','ICON Global'],['dwd_icon_eu','ICON EU','Europa, 5 giorni'],['dwd_icon_d2','ICON D2','Europa centrale, 2 giorni'],['dwd_aicon_global_native','AICON Global','Intelligenza artificiale']]],
+  ['ECMWF', [['ecmwf_ifs','ECMWF IFS HRES 9 km'],['ecmwf_ifs025','ECMWF IFS 0,25°']]],
+  ['DWD (Germania)', [['dwd_icon_seamless','ICON Seamless'],['dwd_icon_global','ICON Global'],['dwd_icon_eu','ICON EU','Europa, 5 giorni'],['dwd_icon_d2','ICON D2','Europa centrale, 2 giorni']]],
   ['ItaliaMeteo', [['italia_meteo_arpae_icon_2i','ARPAE ICON 2I','Italia, 3 giorni']]],
   ['Météo-France', [['meteofrance_seamless','Météo-France Seamless'],['meteofrance_arpege_europe','ARPEGE Europe'],['meteofrance_arome_france_hd','AROME France HD','Francia e dintorni, 2 giorni']]],
   ['MeteoSwiss', [['meteoswiss_icon_seamless','ICON Seamless'],['meteoswiss_icon_ch1','ICON CH1','Alpi, 1 km'],['meteoswiss_icon_ch2','ICON CH2','Alpi, 2 km']]],
   ['UK Met Office', [['ukmo_seamless','UK Met Office Seamless'],['ukmo_global_deterministic_10km','Global 10 km']]],
-  ['NOAA (USA)', [['ncep_gfs_seamless','GFS Seamless'],['ncep_gfs_global','GFS Global'],['ncep_aigfs025','AIGFS 0,25°','Intelligenza artificiale']]],
+  ['NOAA (USA)', [['ncep_gfs_seamless','GFS Seamless'],['ncep_gfs_global','GFS Global']]],
+  ['Intelligenza artificiale', [['ecmwf_aifs025_single','ECMWF AIFS','Europeo · non usato in Smart'],['ncep_aigfs025','NOAA AIGFS','Americano · non usato in Smart'],['dwd_aicon_global_native','DWD AICON','Tedesco · non usato in Smart']]],
   ['Altri', [['cmc_gem_seamless','GEM Seamless (Canada)'],['jma_seamless','JMA Seamless (Giappone)'],['knmi_seamless','KNMI Seamless (Paesi Bassi)'],
     ['dmi_seamless','DMI Seamless (Danimarca)'],['metno_seamless','MET Norway Seamless'],['geosphere_seamless','GeoSphere Seamless (Austria)'],
     ['chmi_aladin_seamless','CHMI Aladin Seamless (Cechia)'],['cma_grapes_global','CMA GRAPES Global (Cina)']]],
@@ -527,7 +529,7 @@ function renderMain(){
   $('nowIcon').innerHTML = icon(c.code, c.day);
   $('nowT').textContent = c.t == null ? '–' : num(c.t) + '°';
   $('desc').textContent = DESC(c.code);
-  $('mdlName').textContent = modelName(model);
+  $('mdlName').innerHTML = esc(modelName(model)) + (AI.includes(model) ? '<span class="ia">IA</span>' : '');
   $('upd').innerHTML = data.demo ? '' : `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
   const valid = data.days.filter(d => d.tmax != null);
   const cut = !moreDays && valid.length > 7;
@@ -590,7 +592,7 @@ function renderFavs(){
 }
 function renderModels(){
   $('modelList').innerHTML = MODELS.map(([g, list]) => (g ? `<div class="hd">${esc(g)}</div>` : '') +
-    list.map(([id, name, sub]) => `<button data-model="${id}"><span class="grow"><span class="nm">${esc(name)}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}</span>${id===model ? '<span class="ck">✓</span>' : ''}</button>`).join('')).join('');
+    list.map(([id, name, sub]) => `<button data-model="${id}"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}</span>${id===model ? '<span class="ck">✓</span>' : ''}</button>`).join('')).join('');
 }
 
 // ---------- Caricamento ----------
@@ -711,7 +713,7 @@ function selectModel(id){
   model = id; store.set('model', model);
   const cached = store.get('data.'+key(place)+'.'+model, null);
   if (cached) { data = cached; renderMain(); }
-  $('mdlName').textContent = modelName(model);
+  $('mdlName').innerHTML = esc(modelName(model)) + (AI.includes(model) ? '<span class="ia">IA</span>' : '');
   if (!cached) $('days').innerHTML = `<div class="note">Carico le previsioni di «${esc(modelName(model))}»…</div>`;
   refresh(true);
 }
@@ -722,7 +724,7 @@ $('modelList').addEventListener('click', e => {
 });
 const scrim = $('scrim');
 function closePop(){ scrim.classList.add('closing'); setTimeout(() => scrim.classList.remove('on','closing'), 130); }
-$('btnMore').addEventListener('click', () => { $('popModel').textContent = modelName(model); scrim.classList.add('on'); });
+$('btnMore').addEventListener('click', () => { $('popModel').textContent = modelName(model) + (AI.includes(model) ? ' · IA' : ''); scrim.classList.add('on'); });
 scrim.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); closePop(); if (!b) return;
   const a = b.dataset.act;
