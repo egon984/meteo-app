@@ -239,9 +239,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 </style>
 <div id="scrim2" class="scrim"><div id="favPop" role="menu"></div></div>
 <div id="scrim" class="scrim"><div id="pop" role="menu">
-  <button data-act="refresh">Aggiorna</button>
-  <button data-act="models">Modello<small id="popModel"></small></button>
-  <button data-act="search">Cerca località</button>
   <button data-act="about">Informazioni</button>
 </div></div>
 
@@ -542,7 +539,7 @@ function renderMain(){
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
       <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
       <span class="mn">${Math.round(d.tmin)}°</span><span class="mx">${Math.round(d.tmax)}°</span></button>`;
-  }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro dal menu ⋮.</div>`;
+  }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro toccando «Modello» qui sopra o scorrendo di lato.</div>`;
   const last = valid[valid.length-1];
   const short = valid.length && valid.length < data.days.length ? ` · previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}` : '';
   $('foot').innerHTML = (data.demo ? 'Dati di esempio: la rete non risponde<br>' : '') +
@@ -725,11 +722,11 @@ $('modelList').addEventListener('click', e => {
 });
 const scrim = $('scrim');
 function closePop(){ scrim.classList.add('closing'); setTimeout(() => scrim.classList.remove('on','closing'), 130); }
-$('btnMore').addEventListener('click', () => { $('popModel').textContent = modelName(model) + (AI.includes(model) ? ' · IA' : ''); scrim.classList.add('on'); });
+$('btnMore').addEventListener('click', () => scrim.classList.add('on'));
 scrim.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); closePop(); if (!b) return;
   const a = b.dataset.act;
-  if (a === 'refresh') refresh(); else go(a);
+  go(a);
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (scrim2.classList.contains('on')) closeFavs(); else if (scrim.classList.contains('on')) closePop(); else if (stack.length > 1) doBack(); } });
 // Aggiornamento automatico ogni 10 minuti (solo con l'app aperta e visibile; al ritorno se sono passati)
