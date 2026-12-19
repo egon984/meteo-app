@@ -88,6 +88,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #days .day i{width:5px;height:8px;flex:none}
 #days .mn,#days .mx{font-size:19px;text-align:right}
 #days .na{opacity:.45}
+#days .more{display:block;grid-template-columns:none;text-align:center;font-size:16px;font-weight:600;color:#9cc2ff;height:48px}
+#days .more:hover{background:#15284d}
 #foot{font-size:11px;color:#9fb0cf;text-align:center;padding:12px 16px 0;line-height:1.6}
 #foot a{color:#c4d4f2}
 #msg{margin:10px 16px;padding:10px 12px;border-radius:12px;background:#183262;font-size:13px;color:#dbe5f7;display:none}
@@ -461,6 +463,9 @@ function demo(){
 }
 
 // ---------- Disegno ----------
+const desk = matchMedia('(min-width: 860px)');
+let moreDays = false;
+desk.addEventListener?.('change', () => renderMain());
 function renderMain(){
   $('placeName').textContent = place.name;
   setHeart();
@@ -472,7 +477,8 @@ function renderMain(){
   $('nowH').innerHTML = hm[0] ? `<b>${esc(hm[0])}</b>:${esc(hm[1])}` : '';
   $('desc').textContent = DESC(c.code);
   const valid = data.days.filter(d => d.tmax != null);
-  $('days').innerHTML = valid.map(d => {
+  const cut = desk.matches && !moreDays && valid.length > 7;
+  $('days').innerHTML = (cut ? valid.slice(0, 7) : valid).map(d => {
     const idx = data.days.indexOf(d);
     const wet = d.rain != null && d.rain >= .1;
     return `<button data-day="${idx}">
@@ -481,7 +487,7 @@ function renderMain(){
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
       <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
       <span class="mn">${Math.round(d.tmin)}°</span><span class="mx">${Math.round(d.tmax)}°</span></button>`;
-  }).join('') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro dal menu ⋮.</div>`;
+  }).join('') + (desk.matches && valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro dal menu ⋮.</div>`;
   const last = valid[valid.length-1];
   const short = valid.length && valid.length < data.days.length ? ` · previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}` : '';
   $('foot').innerHTML = (data.demo ? 'Dati di esempio: la rete non risponde<br>' : '') +
@@ -628,7 +634,7 @@ $('results').addEventListener('click', e => {
 });
 
 // ---------- Eventi ----------
-$('days').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b && data) { renderDetail(+b.dataset.day); go('detail'); } });
+$('days').addEventListener('click', e => { if (e.target.closest('[data-more]')) { moreDays = !moreDays; return renderMain(); } const b = e.target.closest('[data-day]'); if (b && data) { renderDetail(+b.dataset.day); go('detail'); } });
 $('badge').addEventListener('click', () => { if (data) { renderDetail(0); go('detail'); } });
 $('place').addEventListener('click', () => { renderFavs(); $('scrim2').classList.add('on'); });
 $('btnFav').addEventListener('click', () => {
