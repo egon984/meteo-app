@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 .panel>:last-child{border-bottom-left-radius:18px;border-bottom-right-radius:18px}
 .shadow{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .round{display:grid;place-items:center;background:var(--btn);border:1px solid var(--btn-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 6px rgba(0,0,0,.25)}
-.wx{display:block}
+.wx{display:block;overflow:visible}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -69,7 +69,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 
 <!-- Schermata principale -->
 <style>
-#main header{position:relative;height:180px;flex:none}
+#main header{position:relative;height:172px;flex:none}
 #upd{position:absolute;left:28px;top:4px;height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.15;font-size:13px;color:#c9d3e6}
 #upd b{font-size:19px;color:#fff;font-weight:600}
 #pill{position:absolute;right:12px;top:6px;height:44px;width:77px;border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
@@ -77,11 +77,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #now{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:center;align-items:center;gap:6px;padding-left:10px}
 #now .wx{width:64px;height:64px}
 #nowT{font-size:38px;font-weight:500;line-height:1;letter-spacing:-.5px}
-#place{position:absolute;left:0;right:0;top:70px;display:flex;justify-content:center;align-items:center;gap:6px;padding:0 70px}
+#place{position:absolute;left:0;right:0;top:62px;display:flex;justify-content:center;align-items:center;gap:6px;padding:0 70px}
 #placeName{font-size:31px;font-weight:500;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #place svg{flex:none}
-#desc{position:absolute;left:0;right:0;top:116px;text-align:center;font-size:15px;color:#f2f5fb}
-#mdl{position:absolute;left:50%;transform:translateX(-50%);top:144px;height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
+#desc{position:absolute;left:0;right:0;top:108px;text-align:center;font-size:15px;color:#f2f5fb}
+#mdl{position:absolute;left:50%;transform:translateX(-50%);top:136px;height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
 #mdl span{overflow:hidden;text-overflow:ellipsis}
 #mdl b{font-weight:600;color:#fff}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
@@ -98,7 +98,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 @media (hover:hover){#days .more:hover{background:#15284d}}
 #foot{font-size:11px;color:#9fb0cf;text-align:center;padding:12px 16px 0;line-height:1.6}
 #foot a{color:#c4d4f2}
-#ptr{position:absolute;left:50%;top:calc(var(--safe-top) + 186px);width:46px;height:46px;margin-left:-23px;border-radius:50%;background:var(--btn);border:1px solid var(--btn-line);display:grid;place-items:center;opacity:0;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#ptr{position:absolute;left:50%;top:calc(var(--safe-top) + 178px);width:46px;height:46px;margin-left:-23px;border-radius:50%;background:var(--btn);border:1px solid var(--btn-line);display:grid;place-items:center;opacity:0;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #ptr.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #msg{margin:10px 16px;padding:10px 12px;border-radius:12px;background:#183262;font-size:13px;color:#dbe5f7;display:none}
@@ -334,7 +334,7 @@ const cloud = (x,y,s,f='gCloud') => {
 };
 const drop = (x,y,s=1) => `<g transform="translate(${x} ${y}) scale(${s*1.3})"><use href="#pDrop" fill="#3d9bff" stroke="${EDGE}" stroke-width=".75" stroke-linejoin="round"/><path d="M-1.8 1.4a2 2 0 0 0 .8 2" stroke="#d6ecff" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
 const flake = (x,y,k=1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke-linecap="round"><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="${EDGE}" stroke-width="3"/><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="#fff" stroke-width="2"/></g>`;
-const bolt = `<path d="M31 37h11l-6 10h8L26 64l5.5-13H24Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
+const bolt = `<path d="M31 36h11l-6 10h8L26 62.5l5.5-13H24Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
 const light = (day,cx,cy,r) => day ? sun(cx,cy,r) : moon(cx,cy,r*.95);
 
 function icon(code, day=1){
@@ -342,14 +342,14 @@ function icon(code, day=1){
   const fog = `<g stroke-linecap="round"><path d="M8 50h44M14 59h38" stroke="${EDGE}" stroke-width="6"/><path d="M8 50h44M14 59h38" stroke="#e3e9f1" stroke-width="5"/></g>`;
   if (code==null) g = '';
   else if (code===0) g = day ? sun(32,32,16) : moon(32,32,18);
-  else if (code===1) g = light(day,39,23,13.5) + cloud(2,33,.8);
-  else if (code===2) g = light(day,41,21,14) + cloud(1,27,.96);
-  else if (code===3) g = cloud(16,12,.9,'gCloud2') + cloud(1,27,.96);
+  else if (code===1) g = light(day,38.5,25,13) + cloud(2.5,33,.8);
+  else if (code===2) g = light(day,39.5,23.5,13.5) + cloud(2.5,27,.94);
+  else if (code===3) g = cloud(15,12,.9,'gCloud2') + cloud(2.5,27,.94);
   else if (code===45||code===48) g = cloud(5,6,1.08,'gCloud2') + fog;
   else if (code>=51&&code<=57) g = cloud(5,8,1.08,'gGrey') + drop(32,52,1.2);
   else if (code>=61&&code<=67) g = cloud(5,8,1.08,'gGrey') + drop(21,52,1.2) + drop(43,52,1.2);
   else if (code>=71&&code<=77||code===85||code===86) g = cloud(5,8,1.08,'gGrey') + flake(19,50,1.35) + flake(45,50,1.35) + flake(32,57,1.35);
-  else if (code>=80&&code<=82) g = light(day,44,20.5,11.5) + cloud(15,12,.82,'gCloud2') + cloud(1,23,.94) + drop(24,55,1.15);
+  else if (code>=80&&code<=82) g = light(day,42.5,22,11) + cloud(15,12,.82,'gCloud2') + cloud(2.5,22,.92) + drop(24,51.5,1.05);
   else if (code>=95) g = cloud(5,6,1.08,'gGrey') + drop(16,52,1.15) + drop(50,52,1.15) + bolt;
   else g = cloud(2,18,1.04);
   return `<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
