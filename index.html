@@ -77,8 +77,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #now{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:center;align-items:center;gap:6px;padding-left:10px}
 #now .wx{width:64px;height:64px}
 #nowT{font-size:38px;font-weight:500;line-height:1;letter-spacing:-.5px}
-#nowH{font-size:13px;margin-top:3px;text-align:center}
-#nowH b{font-weight:700}
 #place{position:absolute;left:0;right:0;top:62px;display:flex;justify-content:center;align-items:center;gap:6px;padding:0 70px}
 #placeName{font-size:31px;font-weight:500;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #place svg{flex:none}
@@ -106,7 +104,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 <section id="main" class="screen on">
   <header class="shadow">
     <div id="upd" aria-live="polite"></div>
-    <div id="now"><div id="nowIcon"></div><div><div id="nowT">–</div><div id="nowH"></div></div></div>
+    <div id="now"><div id="nowIcon"></div><div id="nowT">–</div></div>
     <button id="place" aria-label="Località preferite" aria-haspopup="menu"><span id="placeName">…</span>
       <svg width="30" height="30" viewBox="0 0 30 30"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 18l8 8" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>
     <div id="desc"></div>
@@ -523,8 +521,6 @@ function renderMain(){
   const c = data.current;
   $('nowIcon').innerHTML = icon(c.code, c.day);
   $('nowT').textContent = c.t == null ? '–' : num(c.t) + '°';
-  const hm = (c.time || '').slice(11,16).split(':');
-  $('nowH').innerHTML = hm[0] ? `<b>${esc(hm[0])}</b>:${esc(hm[1])}` : '';
   $('desc').textContent = DESC(c.code);
   $('upd').innerHTML = data.demo ? '' : `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
   const valid = data.days.filter(d => d.tmax != null);
