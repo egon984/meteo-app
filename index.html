@@ -303,24 +303,25 @@ const cloud = (x,y,s,f='gCloud') => {
   <use href="#pCloud" fill="none" stroke="${EDGE}" stroke-width="${sw}" stroke-linejoin="round"/></g>`;
 };
 const drop = (x,y,s=1) => `<g transform="translate(${x} ${y}) scale(${s*1.3})"><use href="#pDrop" fill="#3d9bff" stroke="${EDGE}" stroke-width=".75" stroke-linejoin="round"/><path d="M-1.8 1.4a2 2 0 0 0 .8 2" stroke="#d6ecff" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
-const flake = (x,y) => `<g transform="translate(${x} ${y})" stroke-linecap="round"><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="${EDGE}" stroke-width="3"/><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="#fff" stroke-width="2"/></g>`;
-const bolt = `<path d="M33 40h8l-4.5 8h6.5L29 63l4.5-11h-6Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
+const flake = (x,y,k=1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke-linecap="round"><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="${EDGE}" stroke-width="3"/><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="#fff" stroke-width="2"/></g>`;
+const bolt = `<path d="M31 37h11l-6 10h8L26 64l5.5-13H24Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
 const light = (day,cx,cy,r) => day ? sun(cx,cy,r) : moon(cx,cy,r*.95);
 
 function icon(code, day=1){
   let g;
+  const fog = `<g stroke-linecap="round"><path d="M8 50h44M14 59h38" stroke="${EDGE}" stroke-width="6"/><path d="M8 50h44M14 59h38" stroke="#e3e9f1" stroke-width="5"/></g>`;
   if (code==null) g = '';
-  else if (code===0) g = day ? sun(32,32,14) : moon(32,32,15);
-  else if (code===1) g = light(day,39,25,12) + cloud(5,34,.62);
-  else if (code===2) g = light(day,40,23,12) + cloud(3,28,.86);
-  else if (code===3) g = cloud(16,15,.82,'gCloud2') + cloud(3,28,.86);
-  else if (code===45||code===48) g = cloud(7,12,.98,'gCloud2') + `<g stroke-linecap="round"><path d="M10 50h40M16 57h34" stroke="${EDGE}" stroke-width="4.5"/><path d="M10 50h40M16 57h34" stroke="#e3e9f1" stroke-width="3.6"/></g>`;
-  else if (code>=51&&code<=57) g = cloud(7,14,.98,'gGrey') + drop(30,52,.9);
-  else if (code>=61&&code<=67) g = cloud(7,14,.98,'gGrey') + drop(23,52) + drop(39,52);
-  else if (code>=71&&code<=77||code===85||code===86) g = cloud(7,14,.98,'gGrey') + flake(22,52) + flake(40,52) + flake(31,58);
-  else if (code>=80&&code<=82) g = light(day,42,20,11) + cloud(15,15,.72,'gCloud2') + cloud(3,26,.82) + drop(24,56,.9);
-  else if (code>=95) g = cloud(7,12,.98,'gGrey') + drop(20,52) + drop(46,52) + bolt;
-  else g = cloud(3,20,.95);
+  else if (code===0) g = day ? sun(32,32,16) : moon(32,32,18);
+  else if (code===1) g = light(day,39,23,13.5) + cloud(2,33,.8);
+  else if (code===2) g = light(day,41,21,14) + cloud(1,27,.96);
+  else if (code===3) g = cloud(16,12,.9,'gCloud2') + cloud(1,27,.96);
+  else if (code===45||code===48) g = cloud(5,6,1.08,'gCloud2') + fog;
+  else if (code>=51&&code<=57) g = cloud(5,8,1.08,'gGrey') + drop(32,52,1.2);
+  else if (code>=61&&code<=67) g = cloud(5,8,1.08,'gGrey') + drop(21,52,1.2) + drop(43,52,1.2);
+  else if (code>=71&&code<=77||code===85||code===86) g = cloud(5,8,1.08,'gGrey') + flake(19,50,1.35) + flake(45,50,1.35) + flake(32,57,1.35);
+  else if (code>=80&&code<=82) g = light(day,44,20.5,11.5) + cloud(15,12,.82,'gCloud2') + cloud(1,23,.94) + drop(24,55,1.15);
+  else if (code>=95) g = cloud(5,6,1.08,'gGrey') + drop(16,52,1.15) + drop(50,52,1.15) + bolt;
+  else g = cloud(2,18,1.04);
   return `<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
 }
 const DESC = c => c==null?'':c===0?'Sereno':c===1?'Poco nuvoloso':c===2?'Parzialmente nuvoloso':c===3?'Coperto':c<=48?'Nebbia':
