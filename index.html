@@ -181,7 +181,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <div class="ttl"><b>Modello</b></div>
   </div>
   <div class="scroll"><div class="panel list" id="modelList"></div>
-    <p class="note">«Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli che coprono la località: nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF e AIFS. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
+    <p class="note">«Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
   </div>
 </section>
 
@@ -256,7 +256,9 @@ const AQ_API = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
 
 // Modelli che entrano nella media «Smart» e nel calcolo dell'affidabilità
-const SMART = ['ecmwf_ifs','ecmwf_aifs025_single','ncep_aigfs025','dwd_aicon_global_native','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
+// Modelli di intelligenza artificiale: si possono scegliere e sono nello swipe, ma non entrano nella media «Smart»
+const AI = ['ecmwf_aifs025_single','ncep_aigfs025','dwd_aicon_global_native'];
+const SMART = ['ecmwf_ifs','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
   'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteofrance_arome_france_hd','meteoswiss_icon_ch2'];
 // Peso di ogni modello nella media «Smart», secondo quante ore mancano (lead):
 // nei primi giorni contano di più i modelli locali ad alta risoluzione, poi ECMWF e AIFS.
@@ -770,7 +772,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 // ---------- Scorrimento orizzontale: cambia modello (telefono) ----------
 {
   // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
-  const sc = $('mainScroll'), list = $('days'), ALL = ['smart', ...SMART];
+  const sc = $('mainScroll'), list = $('days'), ALL = ['smart', ...SMART, ...AI];
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
