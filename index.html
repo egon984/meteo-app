@@ -709,8 +709,9 @@ scrim2.addEventListener('click', e => {
   if (b.hasAttribute('data-search')) go('search');
   else if (b.dataset.fav != null) setPlace(favs[+b.dataset.fav]);
 });
-function selectModel(id){
-  model = id; store.set('model', model);
+// keep = false: scelta temporanea (swipe), alla riapertura torna il modello preferito
+function selectModel(id, keep = true){
+  model = id; if (keep) store.set('model', model);
   const cached = store.get('data.'+key(place)+'.'+model, null);
   if (cached) { data = cached; renderMain(); }
   $('mdlName').innerHTML = esc(modelName(model)) + (AI.includes(model) ? '<span class="ia">IA</span>' : '');
@@ -792,7 +793,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     const i = ALL.indexOf(model), next = i < 0 ? ALL[dir > 0 ? 0 : ALL.length - 1] : ALL[(i + dir + ALL.length) % ALL.length];
     move(-dir * w, 160);
     setTimeout(() => {
-      selectModel(next);
+      selectModel(next, false);
       move(dir * w); requestAnimationFrame(() => requestAnimationFrame(() => move(0, 220)));
     }, 160);
   };
