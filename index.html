@@ -23,7 +23,7 @@ if (matchMedia('(pointer: coarse)').matches) {
 :root{
   --bg:#24447f; --panel:#0f1e3b; --line:#38496a; --btn:#1d3868; --btn-line:#34508a;
   --ink:#fff; --dim:#c9d3e6; --blue:#4a86f0; --ease:cubic-bezier(.32,.45,.25,1);
-  --dur:410ms; --safe-top:env(safe-area-inset-top); --safe-bottom:env(safe-area-inset-bottom);
+  --dur:410ms; --safe-top:calc(env(safe-area-inset-top) + 16px); --safe-bottom:env(safe-area-inset-bottom);
   color-scheme:dark;
 }
 @media (min-width:860px){:root{--dur:290ms}}
