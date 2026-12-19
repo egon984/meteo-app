@@ -165,6 +165,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 .list .x{width:44px;height:44px;display:grid;place-items:center;flex:none;margin-right:-10px;color:#a9b8d4;font-size:22px}
 .list .ck{color:#7fb0ff;font-size:20px;font-weight:700;flex:none}
 .list .now{font-size:12px;color:#ffd21f}
+.mrow{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.list .mrow>button{border-bottom:0}
+.list .mrow .mm{flex:1;width:auto;padding-right:2px}
+.list .mrow .star{width:50px;flex:none;justify-content:center;padding:0;font-size:24px;color:#7083a6}
+.list .mrow .star.on{color:#ffd21f}
 .list .hd{padding:14px 16px 6px;font-size:12px;font-weight:700;color:#9fb0cf;letter-spacing:.3px;border-bottom:1px solid var(--line);background:#132648}
 .note{padding:12px 18px;font-size:13px;color:#a9b8d4;line-height:1.5}
 </style>
@@ -183,7 +188,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <div class="ttl"><b>Modello</b></div>
   </div>
   <div class="scroll"><div class="panel list" id="modelList"></div>
-    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
+    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima e, se ce n'è almeno uno, lo scorrimento di lato passa solo tra il predefinito e i preferiti. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
   </div>
 </section>
 
@@ -607,13 +612,18 @@ function renderFavs(){
     `<button class="act" data-search>Cerca un'altra località…</button>`;
 }
 // ✓ = modello predefinito (quello salvato); il modello raggiunto con lo swipe è solo «in uso ora»
+// ★ = modello preferito: i preferiti stanno in cima e sono quelli tra cui scorre lo swipe
 function renderModels(){
-  const pref = store.get('model', 'best_match');
-  $('modelList').innerHTML = MODELS.map(([g, list]) => (g ? `<div class="hd">${esc(g)}</div>` : '') +
-    list.map(([id, name, sub]) => {
-      const now = id === model && model !== pref ? '<span class="now">In uso ora, solo per questa volta</span>' : '';
-      return `<button data-model="${id}"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}${now ? '<br>' + now : ''}</span>${id===pref ? '<span class="ck" title="Predefinito">✓</span>' : ''}</button>`;
-    }).join('')).join('');
+  const pref = store.get('model', 'best_match'), stars = store.get('stars', []);
+  const all = MODELS.flatMap(([, l]) => l);
+  const row = ([id, name, sub]) => {
+    const now = id === model && model !== pref ? '<span class="now">In uso ora, solo per questa volta</span>' : '';
+    const on = stars.includes(id);
+    return `<div class="mrow"><button class="mm" data-model="${id}"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}${now ? '<br>' + now : ''}</span>${id===pref ? '<span class="ck" title="Predefinito">✓</span>' : ''}</button><button class="star${on ? ' on' : ''}" data-star="${id}" aria-pressed="${on}" aria-label="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}: ${esc(name)}">${on ? '★' : '☆'}</button></div>`;
+  };
+  const fav = stars.map(id => all.find(m => m[0] === id)).filter(Boolean);
+  $('modelList').innerHTML = (fav.length ? `<div class="hd">★ Preferiti</div>` + fav.map(row).join('') : '') +
+    MODELS.map(([g, list]) => (g ? `<div class="hd">${esc(g)}</div>` : (fav.length ? '<div class="hd">Tutti i modelli</div>' : '')) + list.map(row).join('')).join('');
 }
 
 // ---------- Caricamento ----------
@@ -742,6 +752,15 @@ function selectModel(id, keep = true){
   refresh(true);
 }
 $('modelList').addEventListener('click', e => {
+  const st = e.target.closest('[data-star]');
+  if (st) {
+    const id = st.dataset.star, stars = store.get('stars', []), i = stars.indexOf(id);
+    if (i >= 0) stars.splice(i, 1); else stars.push(id);
+    store.set('stars', stars);
+    const sc = $('models').querySelector('.scroll'), y = sc.scrollTop, h = sc.scrollHeight;
+    renderModels(); sc.scrollTop = y + (sc.scrollHeight - h); // la lista non salta quando cambia il gruppo dei preferiti
+    return;
+  }
   const b = e.target.closest('[data-model]'); if (!b) return;
   selectModel(b.dataset.model); renderModels();
   setTimeout(home, 180);
@@ -798,7 +817,9 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 // ---------- Scorrimento orizzontale: cambia modello (telefono) ----------
 {
   // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
-  const sc = $('mainScroll'), list = $('days'), ALL = ['smart', ...AI, ...SMART];
+  const sc = $('mainScroll'), list = $('days');
+  // con dei preferiti (★) lo swipe scorre tra il predefinito e i preferiti; senza, tra Smart, i modelli IA e quelli di Smart
+  const cycle = () => { const stars = store.get('stars', []), pref = store.get('model', 'best_match'); return stars.length ? [pref, ...stars.filter(x => x !== pref)] : ['smart', ...AI, ...SMART]; };
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
@@ -813,7 +834,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     x0 = null;
     if (Math.abs(dx) < 60) return move(0, 200);
     const dir = dx < 0 ? 1 : -1, w = list.offsetWidth;
-    const i = ALL.indexOf(model), next = i < 0 ? ALL[dir > 0 ? 0 : ALL.length - 1] : ALL[(i + dir + ALL.length) % ALL.length];
+    const ALL = cycle(), i = ALL.indexOf(model), next = i < 0 ? ALL[dir > 0 ? 0 : ALL.length - 1] : ALL[(i + dir + ALL.length) % ALL.length];
     move(-dir * w, 160);
     setTimeout(() => {
       selectModel(next, false);
