@@ -588,8 +588,10 @@ function renderModels(){
 }
 
 // ---------- Caricamento ----------
-let busy = 0;
-async function refresh(){
+let busy = 0, inFlight = null;
+// force: nuova località o nuovo modello, non si può riusare l'aggiornamento in corso
+function refresh(force){ if (inFlight && !force) return inFlight; const r = doRefresh(); inFlight = r.finally(() => { if (inFlight === r2) inFlight = null; }); const r2 = inFlight; return r2; }
+async function doRefresh(){
   const p = place, my = ++busy;
   const cached = store.get('data.'+key(p)+'.'+model, null);
   if (cached && !data) { data = cached; renderMain(); }
@@ -608,7 +610,7 @@ async function refresh(){
 }
 function setPlace(p){
   place = p; store.set('place', p); data = store.get('data.'+key(p)+'.'+model, null);
-  renderMain(); refresh();
+  renderMain(); refresh(true);
 }
 
 // ---------- Navigazione tra schermate ----------
@@ -702,7 +704,7 @@ scrim2.addEventListener('click', e => {
 $('modelList').addEventListener('click', e => {
   const b = e.target.closest('[data-model]'); if (!b) return;
   model = b.dataset.model; store.set('model', model); renderModels();
-  data = store.get('data.'+key(place)+'.'+model, null) || data; refresh();
+  data = store.get('data.'+key(place)+'.'+model, null) || data; refresh(true);
   setTimeout(home, 180);
 });
 const scrim = $('scrim');
@@ -714,7 +716,11 @@ scrim.addEventListener('click', e => {
   if (a === 'refresh') refresh(); else go(a);
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (scrim2.classList.contains('on')) closeFavs(); else if (scrim.classList.contains('on')) closePop(); else if (stack.length > 1) doBack(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && data && Date.now() - data.fetched > 15*60000) refresh(); });
+// Aggiornamento automatico ogni 10 minuti (solo con l'app aperta e visibile; al ritorno se sono passati)
+const EVERY = 10*60000;
+const stale = () => !data || data.demo || Date.now() - data.fetched >= EVERY;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && stale()) refresh(); });
+setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 
 // ---------- Trascina verso il basso per aggiornare (telefono) ----------
 {
