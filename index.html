@@ -767,7 +767,8 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 
 // ---------- Scorrimento orizzontale: cambia modello (telefono) ----------
 {
-  const sc = $('mainScroll'), list = $('days'), ALL = MODELS.flatMap(([, l]) => l.map(m => m[0]));
+  // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
+  const sc = $('mainScroll'), list = $('days'), ALL = ['smart', ...SMART];
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
@@ -782,7 +783,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     x0 = null;
     if (Math.abs(dx) < 60) return move(0, 200);
     const dir = dx < 0 ? 1 : -1, w = list.offsetWidth;
-    const i = ALL.indexOf(model), next = ALL[(i + dir + ALL.length) % ALL.length];
+    const i = ALL.indexOf(model), next = i < 0 ? ALL[dir > 0 ? 0 : ALL.length - 1] : ALL[(i + dir + ALL.length) % ALL.length];
     move(-dir * w, 160);
     setTimeout(() => {
       selectModel(next);
