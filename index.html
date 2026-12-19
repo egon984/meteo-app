@@ -66,10 +66,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 <!-- Schermata principale -->
 <style>
 #main header{position:relative;height:140px;flex:none}
-#btnMenu{position:absolute;left:16px;top:6px;width:44px;height:44px;border-radius:50%}
-#btnMenu span,#btnMenu span::before,#btnMenu span::after{display:block;width:22px;height:2.6px;border-radius:2px;background:#fff;position:relative}
-#btnMenu span::before,#btnMenu span::after{content:"";position:absolute;left:0}
-#btnMenu span::before{top:-7px}#btnMenu span::after{top:7px}
 #pill{position:absolute;right:12px;top:6px;height:44px;width:77px;border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
 #pill button{width:32px;height:40px;display:grid;place-items:center}
 #now{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:center;align-items:center;gap:6px;padding-left:10px}
@@ -98,9 +94,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 </style>
 <section id="main" class="screen on">
   <header class="shadow">
-    <button id="btnMenu" class="round" aria-label="Menu"><span></span></button>
     <div id="now"><div id="nowIcon"></div><div><div id="nowT">–</div><div id="nowH"></div></div></div>
-    <button id="place" aria-label="Cerca località"><span id="placeName">…</span>
+    <button id="place" aria-label="Località preferite" aria-haspopup="menu"><span id="placeName">…</span>
       <svg width="30" height="30" viewBox="0 0 30 30"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 18l8 8" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>
     <div id="desc"></div>
     <button id="badge" aria-label="Previsioni ora per ora">1<small>h</small></button>
@@ -167,15 +162,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
   <div class="scroll"><div class="panel list" id="results"></div></div>
 </section>
 
-<!-- Preferiti / menu -->
-<section id="menu" class="screen">
-  <div class="top shadow">
-    <button class="back round" data-back><svg width="13" height="22" viewBox="0 0 13 22"><path d="M11 2 2 11l9 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Indietro</button>
-    <div class="ttl"><b>Località</b></div>
-  </div>
-  <div class="scroll"><div class="panel list" id="favs"></div></div>
-</section>
-
 <!-- Modelli -->
 <section id="models" class="screen">
   <div class="top shadow">
@@ -214,8 +200,21 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 
 <!-- Menu a tendina -->
 <style>
-#scrim{position:absolute;inset:0;z-index:9;display:none}
-#scrim.on{display:block}
+.scrim{position:absolute;inset:0;z-index:9;display:none;background:rgba(5,12,30,.25)}
+.scrim.on{display:block;animation:fade 235ms}
+@keyframes fade{from{background:transparent}}
+#favPop{position:absolute;left:50%;top:calc(var(--safe-top) + 106px);width:min(330px,calc(100% - 28px));max-height:calc(100% - var(--safe-top) - 130px);overflow-y:auto;transform:translateX(-50%);background:#1b3463;border:1px solid var(--btn-line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);transform-origin:top center;animation:favIn 210ms var(--ease)}
+@keyframes favIn{from{opacity:0;transform:translateX(-50%) scale(.92)}}
+#favPop .hd{padding:10px 16px 6px;font-size:12px;font-weight:700;color:#9fb0cf;border-bottom:1px solid var(--line)}
+#favPop .it{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#favPop .it>button:first-child{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 4px 9px 16px;min-height:52px}
+#favPop .nm{font-size:17px;display:block}#favPop .sub{font-size:12px;color:#a9b8d4;display:block}
+#favPop .ck{color:#7fb0ff;font-weight:700;margin-left:auto}
+#favPop .x{width:46px;height:52px;display:grid;place-items:center;color:#a9b8d4;font-size:22px;flex:none}
+#favPop .none{padding:12px 16px;font-size:14px;color:#a9b8d4;border-bottom:1px solid var(--line)}
+#favPop .act{display:block;width:100%;text-align:left;padding:14px 16px;font-size:16px}
+.scrim.closing{background:transparent;transition:background 120ms}
+.scrim.closing #favPop{opacity:0;transform:translateX(-50%) scale(.96);transition:opacity 120ms,transform 120ms}
 #pop{position:absolute;right:14px;top:calc(var(--safe-top) + 56px);min-width:230px;background:#1b3463;border:1px solid var(--btn-line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden;transform-origin:top right;animation:menuIn 210ms var(--ease)}
 #pop button{display:block;width:100%;text-align:left;padding:13px 16px;font-size:16px;border-bottom:1px solid var(--line)}
 #pop button:last-child{border-bottom:0}
@@ -223,7 +222,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 @keyframes menuIn{from{opacity:0;transform:scale(.92)}}
 #scrim.closing #pop{opacity:0;transform:scale(.96);transition:opacity 120ms,transform 120ms}
 </style>
-<div id="scrim"><div id="pop" role="menu">
+<div id="scrim2" class="scrim"><div id="favPop" role="menu"></div></div>
+<div id="scrim" class="scrim"><div id="pop" role="menu">
   <button data-act="refresh">Aggiorna</button>
   <button data-act="models">Modello<small id="popModel"></small></button>
   <button data-act="search">Cerca località</button>
@@ -523,10 +523,11 @@ function setHeart(){
 }
 
 function renderFavs(){
-  $('favs').innerHTML = `<button data-go="search"><span class="grow nm">Cerca una località…</span></button>` +
-    favs.map((f, i) => `<div class="item"><button data-fav="${i}" style="border:0;padding:0;min-height:0;flex:1"><span class="grow"><span class="nm">${esc(f.name)}</span><br><span class="sub">${esc(f.sub)}</span></span></button>${key(f)===key(place)?'<span class="ck">✓</span>':''}<button class="x" data-del="${i}" aria-label="Togli ${esc(f.name)} dai preferiti" style="border:0;padding:0;min-height:0;width:44px;justify-content:center">×</button></div>`).join('') +
-    `<button data-go="models"><span class="grow"><span class="nm">Modello</span><br><span class="sub">${esc(modelName(model))}</span></span></button>
-     <button data-go="about"><span class="grow nm">Informazioni</span></button>`;
+  const k = key(place);
+  $('favPop').innerHTML = `<div class="hd">Località preferite</div>` +
+    (favs.length ? favs.map((f, i) => `<div class="it"><button data-fav="${i}"><span><span class="nm">${esc(f.name)}</span><span class="sub">${esc(f.sub)}</span></span>${key(f)===k ? '<span class="ck">✓</span>' : ''}</button><button class="x" data-del="${i}" aria-label="Togli ${esc(f.name)} dai preferiti">×</button></div>`).join('')
+      : '<div class="none">Nessuna località preferita. Tocca il cuore per aggiungere quella che stai guardando.</div>') +
+    `<button class="act" data-search>Cerca un'altra località…</button>`;
 }
 function renderModels(){
   $('modelList').innerHTML = MODELS.map(([g, list]) => (g ? `<div class="hd">${esc(g)}</div>` : '') +
@@ -576,7 +577,7 @@ function slide(fromId, toId, fwd){
 let pushed = 0, ignorePop = 0;
 function go(id){
   const cur = stack[stack.length-1]; if (cur === id) return;
-  if (id==='menu') renderFavs(); if (id==='models') renderModels();
+  if (id==='models') renderModels();
   if (id==='search') { $('q').value=''; renderResults([]); setTimeout(() => $('q').focus(), 50); }
   stack.push(id); slide(cur, id, true);
   try { history.pushState({s:id}, ''); pushed++; } catch {}
@@ -584,7 +585,6 @@ function go(id){
 function back(){
   if (stack.length < 2) return;
   const cur = stack.pop(); slide(cur, stack[stack.length-1], false);
-  if (stack[stack.length-1]==='menu') renderFavs();
 }
 function doBack(){ if (pushed > 0) { try { history.back(); return; } catch {} } back(); }
 function home(){
@@ -630,18 +630,21 @@ $('results').addEventListener('click', e => {
 // ---------- Eventi ----------
 $('days').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b && data) { renderDetail(+b.dataset.day); go('detail'); } });
 $('badge').addEventListener('click', () => { if (data) { renderDetail(0); go('detail'); } });
-$('place').addEventListener('click', () => go('search'));
-$('btnMenu').addEventListener('click', () => go('menu'));
+$('place').addEventListener('click', () => { renderFavs(); $('scrim2').classList.add('on'); });
 $('btnFav').addEventListener('click', () => {
   const k = key(place), i = favs.findIndex(f => key(f) === k);
   if (i >= 0) favs.splice(i, 1); else favs.push({name:place.name, sub:place.sub, lat:place.lat, lon:place.lon});
   store.set('favs', favs); setHeart();
 });
-$('favs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.go) return go(b.dataset.go);
+const scrim2 = $('scrim2');
+function closeFavs(){ scrim2.classList.add('closing'); setTimeout(() => scrim2.classList.remove('on','closing'), 130); }
+scrim2.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return closeFavs();
   if (b.dataset.del != null) { favs.splice(+b.dataset.del, 1); store.set('favs', favs); renderFavs(); setHeart(); return; }
-  if (b.dataset.fav != null) { setPlace(favs[+b.dataset.fav]); home(); }
+  closeFavs();
+  if (b.hasAttribute('data-search')) go('search');
+  else if (b.dataset.fav != null) setPlace(favs[+b.dataset.fav]);
 });
 $('modelList').addEventListener('click', e => {
   const b = e.target.closest('[data-model]'); if (!b) return;
@@ -657,7 +660,7 @@ scrim.addEventListener('click', e => {
   const a = b.dataset.act;
   if (a === 'refresh') refresh(); else go(a);
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (scrim.classList.contains('on')) closePop(); else if (stack.length > 1) doBack(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (scrim2.classList.contains('on')) closeFavs(); else if (scrim.classList.contains('on')) closePop(); else if (stack.length > 1) doBack(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && Date.now() - data.fetched > 15*60000) refresh(); });
 
 // Versione dal nome della cache del service worker
