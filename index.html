@@ -175,7 +175,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <div class="ttl"><b>Modello</b></div>
   </div>
   <div class="scroll"><div class="panel list" id="modelList"></div>
-    <p class="note">«Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa la media, ora per ora, di tutti i modelli dell'elenco «Smart» che coprono la località in quel momento. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
+    <p class="note">«Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli che coprono la località: nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF e AIFS. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
   </div>
 </section>
 
@@ -251,10 +251,28 @@ const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
 
 // Modelli che entrano nella media «Smart» e nel calcolo dell'affidabilità
 const SMART = ['ecmwf_ifs','ecmwf_aifs025_single','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
-  'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteoswiss_icon_ch2'];
+  'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteofrance_arome_france_hd','meteoswiss_icon_ch2'];
+// Peso di ogni modello nella media «Smart», secondo quante ore mancano (lead):
+// nei primi giorni contano di più i modelli locali ad alta risoluzione, poi ECMWF e AIFS.
+const LOCAL = ['italia_meteo_arpae_icon_2i','meteofrance_arome_france_hd','meteoswiss_icon_ch2'];
+function weight(m, lead){
+  if (LOCAL.includes(m)) return lead <= 48 ? 3 : lead <= 72 ? 2 : 1;
+  switch (m){
+    case 'ecmwf_ifs': return lead <= 72 ? 2 : 3;
+    case 'ecmwf_aifs025_single': return lead <= 72 ? 1.2 : 2.5;
+    case 'dwd_icon_seamless': return lead <= 72 ? 1.5 : 1;
+    case 'meteofrance_seamless': return lead <= 72 ? 1.5 : 1;
+    case 'ukmo_seamless': return 1.3;
+    case 'ncep_gfs_seamless': return 1;
+    case 'cmc_gem_seamless': return .7;
+    case 'jma_seamless': return .5;
+  }
+  return 1;
+}
+const W = lead => SMART.map(m => weight(m, lead));
 
 const MODELS = [
-  ['', [['best_match','Best match','Predefinito, come Mousam'],['smart','Smart','Media dei modelli disponibili']]],
+  ['', [['best_match','Best match','Predefinito, come Mousam'],['smart','Smart','Media pesata dei modelli disponibili']]],
   ['ECMWF', [['ecmwf_ifs','ECMWF IFS HRES 9 km'],['ecmwf_ifs025','ECMWF IFS 0,25°'],['ecmwf_aifs025_single','ECMWF AIFS 0,25°','Intelligenza artificiale']]],
   ['DWD (Germania)', [['dwd_icon_seamless','ICON Seamless'],['dwd_icon_global','ICON Global'],['dwd_icon_eu','ICON EU','Europa, 5 giorni'],['dwd_icon_d2','ICON D2','Europa centrale, 2 giorni']]],
   ['ItaliaMeteo', [['italia_meteo_arpae_icon_2i','ARPAE ICON 2I','Italia, 3 giorni']]],
@@ -394,15 +412,18 @@ function nearestHour(hours, time){ const k = time.slice(0,13)+':00'; return hour
 
 // ---------- Smart: media dei modelli ----------
 const mean = a => { const v = a.filter(x => x!=null && !Number.isNaN(x)); return v.length ? v.reduce((s,x)=>s+x,0)/v.length : null; };
-function vecDir(ds, ss){
+// media pesata: salta i modelli senza dato
+const wmean = (a, w) => { let s=0, n=0; a.forEach((x,i) => { if (x!=null && !Number.isNaN(x)) { s += x*w[i]; n += w[i]; } }); return n ? s/n : null; };
+const leadH = (t, now) => (dOf(t).getTime() + (+t.slice(11,13)||0)*3600e3 - dOf(now).getTime() - (+now.slice(11,13)||0)*3600e3 - (+now.slice(14,16)||0)*60e3) / 3600e3;
+function vecDir(ds, ss, ws){
   let x=0, y=0, n=0;
-  ds.forEach((d,i) => { if (d==null) return; const w = ss[i] ?? 1; x += Math.sin(d*Math.PI/180)*(w||.1); y += Math.cos(d*Math.PI/180)*(w||.1); n++; });
+  ds.forEach((d,i) => { if (d==null) return; const w = (ss[i] ?? 1) * (ws ? ws[i] : 1); x += Math.sin(d*Math.PI/180)*(w||.1); y += Math.cos(d*Math.PI/180)*(w||.1); n++; });
   return n ? (Math.atan2(x,y)*180/Math.PI+360)%360 : null;
 }
-function smartCode(codes, rain, snow, cloud, t){
+function smartCode(codes, rain, snow, cloud, t, w){
   const c = codes.filter(x => x!=null);
   if (!c.length && rain==null) return null;
-  const share = f => c.length ? c.filter(f).length/c.length : 0;
+  const share = f => { let a=0, n=0; codes.forEach((x,i) => { if (x==null) return; const k = w ? w[i] : 1; n += k; if (f(x)) a += k; }); return n ? a/n : 0; };
   if (rain!=null && rain >= .1){
     if (share(x => x>=95) >= .34) return 95;
     if ((snow ?? 0) >= .1 || (t!=null && t <= .5)) return rain < 1 ? 71 : rain < 3 ? 73 : 75;
@@ -418,17 +439,20 @@ function smartData(r){
   const H = r.hourly, D = r.daily, C = r.current;
   const all = (o, v, i) => SMART.map(m => val(o, v, m)?.[i]);
   const isDay = H.is_day ?? val(H,'is_day',SMART.find(m => val(H,'is_day',m)));
+  const now = C.time || H.time[0];
   const hours = H.time.map((t, i) => {
-    const rain = mean(all(H,'precipitation',i)), snow = mean(all(H,'snowfall',i)), cl = mean(all(H,'cloud_cover',i)), te = mean(all(H,'temperature_2m',i));
+    const w = W(leadH(t, now)), m = v => wmean(all(H,v,i), w);
+    const rain = m('precipitation'), snow = m('snowfall'), cl = m('cloud_cover'), te = m('temperature_2m');
     const ws = all(H,'wind_speed_10m',i);
     const di = SMART.map(m => val(H,'is_day',m)?.[i]).find(x => x!=null) ?? isDay?.[i] ?? 1;
-    return {time:t, t:te, rain, ws:mean(ws), wg:mean(all(H,'wind_gusts_10m',i)), wd:vecDir(all(H,'wind_direction_10m',i), ws),
-      day:di, cloud:cl, code:smartCode(all(H,'weather_code',i), rain, snow, cl, te), n:all(H,'temperature_2m',i).filter(x=>x!=null).length};
+    return {time:t, t:te, rain, ws:wmean(ws, w), wg:m('wind_gusts_10m'), wd:vecDir(all(H,'wind_direction_10m',i), ws, w),
+      day:di, cloud:cl, code:smartCode(all(H,'weather_code',i), rain, snow, cl, te, w), n:all(H,'temperature_2m',i).filter(x=>x!=null).length};
   });
   const days = D.time.map((t, i) => {
     const dh = hours.filter(h => h.time.startsWith(t) && h.n);
     const daytime = dh.filter(h => +h.time.slice(11,13) >= 7 && +h.time.slice(11,13) <= 19);
-    const sum = mean(all(D,'precipitation_sum',i));
+    const w = W(Math.max(0, leadH(t+'T12:00', now))), m = v => wmean(all(D,v,i), w);
+    const sum = m('precipitation_sum');
     const wet = dh.filter(h => (h.rain ?? 0) >= .1).length;
     const cl = mean(daytime.map(h => h.cloud));
     let code = null;
@@ -437,12 +461,12 @@ function smartData(r){
       else if (sum != null && sum >= .5){
         const cold = dh.filter(h => h.code >= 71 && h.code <= 77).length >= wet/2 && wet;
         code = cold ? (sum < 3 ? 71 : sum < 8 ? 73 : 75) : (wet <= 6 && (cl ?? 100) < 70) ? 80 : sum < 5 ? 61 : sum < 15 ? 63 : 65;
-      } else code = cl == null ? smartCode(all(D,'weather_code',i), 0, 0, null) : cl < 15 ? 0 : cl < 45 ? 1 : cl < 75 ? 2 : 3;
+      } else code = cl == null ? smartCode(all(D,'weather_code',i), 0, 0, null, null, w) : cl < 15 ? 0 : cl < 45 ? 1 : cl < 75 ? 2 : 3;
     }
-    return {date:t, code, tmin:mean(all(D,'temperature_2m_min',i)), tmax:mean(all(D,'temperature_2m_max',i)), rain:sum};
+    return {date:t, code, tmin:m('temperature_2m_min'), tmax:m('temperature_2m_max'), rain:sum};
   });
-  const now = C.time, h = nearestHour(hours, now);
-  let ct = mean(SMART.map(m => val(C,'temperature_2m',m)));
+  const h = nearestHour(hours, now);
+  let ct = wmean(SMART.map(m => val(C,'temperature_2m',m)), W(0));
   if (ct == null) ct = h?.t;
   return {current:{time:now, t:ct, code:h?.code ?? null, day:h?.day ?? 1}, hours, days};
 }
