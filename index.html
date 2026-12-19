@@ -394,7 +394,7 @@ function url(p, models){
 // valore di una variabile per un modello (le risposte multi-modello hanno il suffisso _modello)
 const val = (obj, v, m, single) => obj?.[v+'_'+m] ?? (single ? obj?.[v] : undefined);
 
-async function load(p){
+async function load(p, model){
   const ens = getJSON(url(p, SMART.join(','))).catch(e => (console.warn(e), null));
   const aq = getJSON(`${AQ_API}?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&forecast_days=7&hourly=european_aqi`).catch(() => null);
   const main = model === 'smart' ? ens.then(r => { if (!r) throw new Error('nessuna risposta'); return r; }) : getJSON(url(p, model));
@@ -621,17 +621,19 @@ let busy = 0, inFlight = null;
 // force: nuova località o nuovo modello, non si può riusare l'aggiornamento in corso
 function refresh(force){ if (inFlight && !force) return inFlight; const r = doRefresh(); inFlight = r.finally(() => { if (inFlight === r2) inFlight = null; }); const r2 = inFlight; return r2; }
 async function doRefresh(){
-  const p = place, my = ++busy;
-  const cached = store.get('data.'+key(p)+'.'+model, null);
+  // località e modello fissati all'inizio: se nel frattempo cambiano, il risultato non va confuso
+  const p = place, mdl = model, my = ++busy;
+  const cached = store.get('data.'+key(p)+'.'+mdl, null);
   if (cached && !data) { data = cached; renderMain(); }
   try {
-    const d = await load(p);
+    const d = await load(p, mdl);
+    store.set('data.'+key(p)+'.'+mdl, d);
     if (my !== busy) return;
-    data = d; store.set('data.'+key(p)+'.'+model, d); $('msg').style.display = 'none';
+    data = d; $('msg').style.display = 'none';
   } catch (e) {
     console.warn(e);
     if (my !== busy) return;
-    if (!data || key(data.place) !== key(p) || data.model !== model) data = cached || (key(p)===key(DEFAULT_PLACE) ? demo() : null);
+    if (!data || key(data.place) !== key(p) || data.model !== mdl) data = cached || (key(p)===key(DEFAULT_PLACE) ? demo() : null);
     const m = $('msg'); m.style.display = data?.demo ? 'none' : 'block';
     m.textContent = cached ? 'Senza connessione: mostro le ultime previsioni scaricate.' : 'Non riesco a scaricare le previsioni. Riprova più tardi.';
   }
