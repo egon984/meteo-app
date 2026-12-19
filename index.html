@@ -463,9 +463,7 @@ function demo(){
 }
 
 // ---------- Disegno ----------
-const desk = matchMedia('(min-width: 860px)');
 let moreDays = false;
-desk.addEventListener?.('change', () => renderMain());
 function renderMain(){
   $('placeName').textContent = place.name;
   setHeart();
@@ -477,7 +475,7 @@ function renderMain(){
   $('nowH').innerHTML = hm[0] ? `<b>${esc(hm[0])}</b>:${esc(hm[1])}` : '';
   $('desc').textContent = DESC(c.code);
   const valid = data.days.filter(d => d.tmax != null);
-  const cut = desk.matches && !moreDays && valid.length > 7;
+  const cut = !moreDays && valid.length > 7;
   $('days').innerHTML = (cut ? valid.slice(0, 7) : valid).map(d => {
     const idx = data.days.indexOf(d);
     const wet = d.rain != null && d.rain >= .1;
@@ -487,7 +485,7 @@ function renderMain(){
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
       <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
       <span class="mn">${Math.round(d.tmin)}°</span><span class="mx">${Math.round(d.tmax)}°</span></button>`;
-  }).join('') + (desk.matches && valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro dal menu ⋮.</div>`;
+  }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro dal menu ⋮.</div>`;
   const last = valid[valid.length-1];
   const short = valid.length && valid.length < data.days.length ? ` · previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}` : '';
   $('foot').innerHTML = (data.demo ? 'Dati di esempio: la rete non risponde<br>' : '') +
