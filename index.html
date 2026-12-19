@@ -84,6 +84,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #mdl{position:absolute;left:50%;transform:translateX(-50%);top:136px;height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
 #mdl span{overflow:hidden;text-overflow:ellipsis}
 #mdl b{font-weight:600;color:#fff}
+.st{color:#ffd21f;margin-right:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 #days button{display:grid;grid-template-columns:44px 40px 1fr 22px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 6px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
@@ -188,7 +189,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <div class="ttl"><b>Modello</b></div>
   </div>
   <div class="scroll"><div class="panel list" id="modelList"></div>
-    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima e, se ce n'è almeno uno, lo scorrimento di lato passa solo tra il predefinito e i preferiti. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
+    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima all'elenco e lo scorrimento di lato lo propone per primo, dopo il predefinito. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
   </div>
 </section>
 
@@ -532,7 +533,7 @@ function renderMain(){
   $('nowIcon').innerHTML = icon(c.code, c.day);
   $('nowT').textContent = c.t == null ? '–' : num(c.t) + '°';
   $('desc').textContent = DESC(c.code);
-  $('mdlName').innerHTML = esc(modelName(model)) + (AI.includes(model) ? '<span class="ia">IA</span>' : '');
+  $('mdlName').innerHTML = mdlLabel();
   $('upd').innerHTML = data.demo ? '' : `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
   const valid = data.days.filter(d => d.tmax != null);
   const cut = !moreDays && valid.length > 7;
@@ -611,6 +612,7 @@ function renderFavs(){
       : '<div class="none">Nessuna località preferita. Tocca il cuore per aggiungere quella che stai guardando.</div>') +
     `<button class="act" data-search>Cerca un'altra località…</button>`;
 }
+function mdlLabel(){ return (store.get('stars', []).includes(model) ? '<span class="st">★</span>' : '') + esc(modelName(model)) + (AI.includes(model) ? '<span class="ia">IA</span>' : ''); }
 // ✓ = modello predefinito (quello salvato); il modello raggiunto con lo swipe è solo «in uso ora»
 // ★ = modello preferito: i preferiti stanno in cima e sono quelli tra cui scorre lo swipe
 function renderModels(){
@@ -747,7 +749,7 @@ function selectModel(id, keep = true){
   model = id; if (keep) store.set('model', model);
   const cached = store.get('data.'+key(place)+'.'+model, null);
   if (cached) { data = cached; renderMain(); }
-  $('mdlName').innerHTML = esc(modelName(model)) + (AI.includes(model) ? '<span class="ia">IA</span>' : '');
+  $('mdlName').innerHTML = mdlLabel();
   if (!cached) $('days').innerHTML = `<div class="note">Carico le previsioni di «${esc(modelName(model))}»…</div>`;
   refresh(true);
 }
@@ -756,7 +758,7 @@ $('modelList').addEventListener('click', e => {
   if (st) {
     const id = st.dataset.star, stars = store.get('stars', []), i = stars.indexOf(id);
     if (i >= 0) stars.splice(i, 1); else stars.push(id);
-    store.set('stars', stars);
+    store.set('stars', stars); $('mdlName').innerHTML = mdlLabel();
     const sc = $('models').querySelector('.scroll'), y = sc.scrollTop, h = sc.scrollHeight;
     renderModels(); sc.scrollTop = y + (sc.scrollHeight - h); // la lista non salta quando cambia il gruppo dei preferiti
     return;
@@ -818,8 +820,8 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 {
   // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
   const sc = $('mainScroll'), list = $('days');
-  // con dei preferiti (★) lo swipe scorre tra il predefinito e i preferiti; senza, tra Smart, i modelli IA e quelli di Smart
-  const cycle = () => { const stars = store.get('stars', []), pref = store.get('model', 'best_match'); return stars.length ? [pref, ...stars.filter(x => x !== pref)] : ['smart', ...AI, ...SMART]; };
+  // lo swipe scorre tutti: prima il predefinito, poi i preferiti (★), poi Smart, i modelli IA e quelli di Smart
+  const cycle = () => { const stars = store.get('stars', []), pref = store.get('model', 'best_match'); return [...new Set([pref, ...stars, 'smart', ...AI, ...SMART])]; };
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
