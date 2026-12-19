@@ -666,7 +666,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && da
 // Versione dal nome della cache del service worker
 fetch('sw.js').then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/CACHE\s*=\s*'([^']+)'/); $('ver').textContent = 'Versione ' + (m ? m[1].replace(/^meteo-v/, '') : VERSION_FALLBACK.replace(/^meteo-v/, '')); })
   .catch(() => $('ver').textContent = 'Versione ' + VERSION_FALLBACK.replace(/^meteo-v/, ''));
-try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+try {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // quando arriva una versione nuova, ricarica una volta la pagina per mostrarla
+    const had = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => r.update()).catch(() => {});
+  }
+} catch {}
 
 renderMain();
 refresh();

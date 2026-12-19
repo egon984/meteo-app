@@ -1,5 +1,5 @@
 // Service worker: rete prima, poi cache. Incrementare il numero a ogni rilascio.
-const CACHE = 'meteo-v2';
+const CACHE = 'meteo-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return; // le previsioni le gestisce la pagina
-  e.respondWith(fetch(e.request).then(r => {
+  // no-cache: chiede sempre al server se il file è cambiato (GitHub Pages altrimenti lo tiene in cache 10 minuti)
+  e.respondWith(fetch(e.request, {cache: 'no-cache'}).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match('index.html'))));
