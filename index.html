@@ -96,6 +96,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 @media (hover:hover){#days .more:hover{background:#15284d}}
 #foot{font-size:11px;color:#9fb0cf;text-align:center;padding:12px 16px 0;line-height:1.6}
 #foot a{color:#c4d4f2}
+#ptr{position:absolute;left:50%;top:calc(var(--safe-top) + 146px);width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--btn);border:1px solid var(--btn-line);display:grid;place-items:center;opacity:0;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#ptr.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #msg{margin:10px 16px;padding:10px 12px;border-radius:12px;background:#183262;font-size:13px;color:#dbe5f7;display:none}
 </style>
 <section id="main" class="screen on">
@@ -110,7 +113,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
       <button id="btnMore" aria-label="Altre azioni"><svg width="8" height="28" viewBox="0 0 8 28"><circle cx="4" cy="4" r="3.4" fill="#fff"/><circle cx="4" cy="14" r="3.4" fill="#fff"/><circle cx="4" cy="24" r="3.4" fill="#fff"/></svg></button>
     </div>
   </header>
-  <div class="scroll">
+  <div id="ptr" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="scroll" id="mainScroll">
     <div class="panel" id="days"></div>
     <div id="msg"></div>
     <div id="foot"></div>
@@ -711,6 +715,38 @@ scrim.addEventListener('click', e => {
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (scrim2.classList.contains('on')) closeFavs(); else if (scrim.classList.contains('on')) closePop(); else if (stack.length > 1) doBack(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && Date.now() - data.fetched > 15*60000) refresh(); });
+
+// ---------- Trascina verso il basso per aggiornare (telefono) ----------
+{
+  const sc = $('mainScroll'), ptr = $('ptr'), icn = ptr.querySelector('svg'), LIMIT = 70;
+  let y0 = null, pull = 0, loading = false;
+  const set = (y, anim) => {
+    sc.style.transition = ptr.style.transition = anim ? 'transform 250ms var(--ease), opacity 250ms' : 'none';
+    sc.style.transform = y ? `translateY(${y}px)` : '';
+    ptr.style.opacity = Math.min(1, y / LIMIT);
+    ptr.style.transform = `translateY(${Math.min(y, LIMIT) * .35}px)`;
+    if (!loading) icn.style.transform = `rotate(${y * 3}deg)`;
+  };
+  sc.addEventListener('touchstart', e => { y0 = (!loading && sc.scrollTop <= 0 && e.touches.length === 1) ? e.touches[0].clientY : null; pull = 0; }, {passive:true});
+  sc.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    const dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || sc.scrollTop > 0) { if (pull) { pull = 0; set(0); } if (dy < 0) y0 = null; return; }
+    e.preventDefault();
+    pull = Math.min(120, dy * .5); set(pull);
+  }, {passive:false});
+  const end = async () => {
+    if (y0 == null) return; y0 = null;
+    if (pull < LIMIT) { pull = 0; return set(0, true); }
+    loading = true; icn.style.transform = ''; ptr.classList.add('spin'); set(56, true);
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch {}
+    const t0 = Date.now();
+    try { await refresh(); } catch {}
+    await new Promise(r => setTimeout(r, Math.max(0, 600 - (Date.now() - t0))));
+    ptr.classList.remove('spin'); loading = false; pull = 0; set(0, true);
+  };
+  sc.addEventListener('touchend', end); sc.addEventListener('touchcancel', end);
+}
 
 // Versione dal nome della cache del service worker
 fetch('sw.js').then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/CACHE\s*=\s*'([^']+)'/); $('ver').textContent = 'Versione ' + (m ? m[1].replace(/^meteo-v/, '') : VERSION_FALLBACK.replace(/^meteo-v/, '')); })
