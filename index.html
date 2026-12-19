@@ -256,7 +256,7 @@ const AQ_API = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
 
 // Modelli che entrano nella media «Smart» e nel calcolo dell'affidabilità
-const SMART = ['ecmwf_ifs','ecmwf_aifs025_single','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
+const SMART = ['ecmwf_ifs','ecmwf_aifs025_single','ncep_aigfs025','dwd_aicon_global_native','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
   'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteofrance_arome_france_hd','meteoswiss_icon_ch2'];
 // Peso di ogni modello nella media «Smart», secondo quante ore mancano (lead):
 // nei primi giorni contano di più i modelli locali ad alta risoluzione, poi ECMWF e AIFS.
@@ -266,6 +266,8 @@ function weight(m, lead){
   switch (m){
     case 'ecmwf_ifs': return lead <= 72 ? 2 : 3;
     case 'ecmwf_aifs025_single': return lead <= 72 ? 1.2 : 2.5;
+    case 'ncep_aigfs025': return lead <= 72 ? .8 : 1.3;
+    case 'dwd_aicon_global_native': return lead <= 72 ? .8 : 1.3;
     case 'dwd_icon_seamless': return lead <= 72 ? 1.5 : 1;
     case 'meteofrance_seamless': return lead <= 72 ? 1.5 : 1;
     case 'ukmo_seamless': return 1.3;
@@ -280,7 +282,7 @@ const W = lead => SMART.map(m => weight(m, lead));
 const MODELS = [
   ['', [['best_match','Best match','Predefinito, come Mousam'],['smart','Smart','Media pesata dei modelli disponibili']]],
   ['ECMWF', [['ecmwf_ifs','ECMWF IFS HRES 9 km'],['ecmwf_ifs025','ECMWF IFS 0,25°'],['ecmwf_aifs025_single','ECMWF AIFS 0,25°','Intelligenza artificiale']]],
-  ['DWD (Germania)', [['dwd_icon_seamless','ICON Seamless'],['dwd_icon_global','ICON Global'],['dwd_icon_eu','ICON EU','Europa, 5 giorni'],['dwd_icon_d2','ICON D2','Europa centrale, 2 giorni']]],
+  ['DWD (Germania)', [['dwd_icon_seamless','ICON Seamless'],['dwd_icon_global','ICON Global'],['dwd_icon_eu','ICON EU','Europa, 5 giorni'],['dwd_icon_d2','ICON D2','Europa centrale, 2 giorni'],['dwd_aicon_global_native','AICON Global','Intelligenza artificiale']]],
   ['ItaliaMeteo', [['italia_meteo_arpae_icon_2i','ARPAE ICON 2I','Italia, 3 giorni']]],
   ['Météo-France', [['meteofrance_seamless','Météo-France Seamless'],['meteofrance_arpege_europe','ARPEGE Europe'],['meteofrance_arome_france_hd','AROME France HD','Francia e dintorni, 2 giorni']]],
   ['MeteoSwiss', [['meteoswiss_icon_seamless','ICON Seamless'],['meteoswiss_icon_ch1','ICON CH1','Alpi, 1 km'],['meteoswiss_icon_ch2','ICON CH2','Alpi, 2 km']]],
