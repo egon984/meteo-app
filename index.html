@@ -1248,7 +1248,9 @@ const sky = (() => {
   }
   function draw(now, dt){
     const t = (now - t0) / 1000;
-    cx.clearRect(0, 0, W, H);
+    // il cielo ha un suo fondo pieno (il blu dell'app): non dipende dal colore di fondo della pagina,
+    // che sul telefono resta quello dell'apertura per la fascia di iOS
+    cx.clearRect(0, 0, W, H); cx.fillStyle = '#124487'; cx.fillRect(0, 0, W, H);
     // cielo: leggero velo, più scuro con pioggia e temporale, più chiaro col sole
     // di notte il cielo diventa blu notte (al crepuscolo un po' meno); di giorno si scurisce solo con pioggia, temporale e coperto
     const wd = wx.k === 'storm' ? .35 : wx.k === 'rain' ? .2 : wx.cl > 80 ? .1 : 0;
