@@ -122,6 +122,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #days .day i{width:5px;height:8px;flex:none}
 #days .mn,#days .mx{font-size:19px;text-align:right}
 #days .na{opacity:.45}
+#days.withRel button{grid-template-columns:44px 40px 1fr 22px 44px 44px;padding-left:6px}
+#days .rel{font-size:11px;letter-spacing:.2px;justify-self:center;padding-bottom:1px}
+#days .rel.low{border-bottom:3px solid #ffd21f;border-radius:1px}
 #days .more{display:block;grid-template-columns:none;text-align:center;font-size:16px;font-weight:600;color:#9cc2ff;height:48px}
 @media (hover:hover){#days .more:hover{background:#15284d}}
 #foot{font-size:11px;color:#9fb0cf;text-align:center;padding:12px 16px 0;line-height:1.6}
@@ -579,7 +582,7 @@ async function getJSON(url){
   try { const r = await fetch(url, {signal:ac.signal}); if (!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200)); return await r.json(); }
   finally { clearTimeout(t); }
 }
-const HOURLY = 'temperature_2m,weather_code,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day';
+const HOURLY = 'temperature_2m,weather_code,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day';
 const DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum';
 const CURRENT = 'temperature_2m,weather_code,is_day';
 function url(p, models){
@@ -607,7 +610,7 @@ function singleData(r, m){
   const H = r.hourly, D = r.daily, C = r.current, single = true;
   const g = (o, v) => val(o, v, m, single);
   const hours = H.time.map((t, i) => ({time:t, t:g(H,'temperature_2m')?.[i], code:g(H,'weather_code')?.[i], day:(g(H,'is_day')??H.is_day)?.[i] ?? 1,
-    rain:g(H,'precipitation')?.[i], ws:g(H,'wind_speed_10m')?.[i], wg:g(H,'wind_gusts_10m')?.[i], wd:g(H,'wind_direction_10m')?.[i]}));
+    rain:g(H,'precipitation')?.[i], cloud:g(H,'cloud_cover')?.[i], ws:g(H,'wind_speed_10m')?.[i], wg:g(H,'wind_gusts_10m')?.[i], wd:g(H,'wind_direction_10m')?.[i]}));
   const days = D.time.map((t, i) => ({date:t, code:g(D,'weather_code')?.[i], tmin:g(D,'temperature_2m_min')?.[i], tmax:g(D,'temperature_2m_max')?.[i], rain:g(D,'precipitation_sum')?.[i]}));
   let cur = {time:C.time, t:g(C,'temperature_2m'), code:g(C,'weather_code'), day:g(C,'is_day') ?? C.is_day ?? 1};
   if (cur.t == null) { const h = nearestHour(hours, C.time); cur = {time:C.time, t:h?.t, code:h?.code, day:h?.day ?? 1}; }
@@ -633,6 +636,27 @@ function smartCode(codes, w){
   const e = Object.entries(tot); if (!e.length) return null;
   return +e.sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
 }
+// ---------- Icona di un insieme di ore, dalle quantità vere dei modelli ----------
+// Nuvolosità: media della copertura % → okta (ottavi di cielo) → categorie dei bollettini aeronautici
+// (0 okta sereno · 1–2 poco nuvoloso · 3–4 parzialmente nuvoloso · 5–8 nuvoloso/coperto).
+const oktaCode = pct => { const o = Math.round(pct / 12.5); return o === 0 ? 0 : o <= 2 ? 1 : o <= 4 ? 2 : 3; };
+const isPrecip = c => c != null && c >= 51;
+// tipo di precipitazione: il codice del modello più frequente nelle ore con almeno 0,1 mm (a parità il più severo)
+function precipType(hours){
+  const cnt = {};
+  hours.forEach(h => { if ((h.rain || 0) >= .1 && isPrecip(h.code)) cnt[h.code] = (cnt[h.code] || 0) + 1; });
+  const e = Object.entries(cnt); return e.length ? +e.sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0] : null;
+}
+// Precipitazioni: totale ≥ 1 mm (soglia del «giorno piovoso») → tipo indicato dal modello; altrimenti nuvolosità media.
+function hoursCode(hours){
+  if (!hours.length) return null;
+  const tot = hours.reduce((a, h) => a + (h.rain || 0), 0);
+  if (tot >= 1) { const t = precipType(hours); if (t != null) return t; }
+  const cl = hours.map(h => h.cloud).filter(x => x != null);
+  return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
+}
+const groupOf = c => c == null ? null : isPrecip(c) ? 'p' : c <= 1 ? 'b' : 'n';   // bello · nuvoloso · precipitazioni
+
 function smartData(r){
   const H = r.hourly, D = r.daily, C = r.current;
   const all = (o, v, i) => SMART.map(m => val(o, v, m)?.[i]);
@@ -640,15 +664,35 @@ function smartData(r){
   const now = C.time || H.time[0];
   const hours = H.time.map((t, i) => {
     const w = W(leadH(t, now)), m = v => wmean(all(H,v,i), w);
-    const rain = m('precipitation'), te = m('temperature_2m');
+    const rain = m('precipitation'), te = m('temperature_2m'), cloud = m('cloud_cover');
+    const codes = all(H,'weather_code',i);
+    let code;
+    if (rain != null && rain >= .1) code = smartCode(codes.map(c => isPrecip(c) ? c : null), w) ?? smartCode(codes, w);
+    else code = cloud != null ? oktaCode(cloud) : smartCode(codes, w);
     const ws = all(H,'wind_speed_10m',i);
     const di = SMART.map(m => val(H,'is_day',m)?.[i]).find(x => x!=null) ?? isDay?.[i] ?? 1;
     return {time:t, t:te, rain, ws:wmean(ws, w), wg:m('wind_gusts_10m'), wd:vecDir(all(H,'wind_direction_10m',i), ws, w),
-      day:di, code:smartCode(all(H,'weather_code',i), w), n:all(H,'temperature_2m',i).filter(x=>x!=null).length};
+      day:di, cloud, code, n:all(H,'temperature_2m',i).filter(x=>x!=null).length};
   });
   const days = D.time.map((t, i) => {
     const w = W(Math.max(0, leadH(t+'T12:00', now))), m = v => wmean(all(D,v,i), w);
-    return {date:t, code:smartCode(all(D,'weather_code',i), w), tmin:m('temperature_2m_min'), tmax:m('temperature_2m_max'), rain:m('precipitation_sum')};
+    // Attendibilità: ogni modello dà il suo esito del giorno (bello, nuvoloso, precipitazioni) con le sue ore;
+    // = peso dei modelli d'accordo con l'esito più votato ÷ peso di tutti i modelli di Smart.
+    // Un modello senza dati quel giorno, o con solo alcune ore, pesa in proporzione alle ore che ha.
+    const from = t + 'T01:00', to = addDay(t, 1) + 'T00:00', idx = [];
+    H.time.forEach((x, j) => { if (x >= from && x <= to) idx.push(j); });
+    const tally = {}; let total = 0;
+    SMART.forEach((mm, k) => {
+      total += w[k];
+      const hrs = idx.map(j => ({code:val(H,'weather_code',mm)?.[j], rain:val(H,'precipitation',mm)?.[j], cloud:val(H,'cloud_cover',mm)?.[j]}))
+        .filter(h => h.code != null || h.rain != null);
+      if (!hrs.length) return;
+      const g = groupOf(hoursCode(hrs)); if (!g) return;
+      tally[g] = (tally[g] || 0) + w[k] * hrs.length / (idx.length || 24);
+    });
+    const best = Math.max(0, ...Object.values(tally));
+    const rel = total && best ? Math.round(100 * best / total) : null;
+    return {date:t, code:smartCode(all(D,'weather_code',i), w), tmin:m('temperature_2m_min'), tmax:m('temperature_2m_max'), rain:m('precipitation_sum'), rel};
   });
   const h = nearestHour(hours, now);
   let ct = wmean(SMART.map(m => val(C,'temperature_2m',m)), W(0));
@@ -673,11 +717,13 @@ function renderMain(){
   $('mdlName').innerHTML = mdlLabel();
   $('upd').innerHTML = `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
   const valid = data.days.filter(d => d.tmax != null);
+  $('days').classList.toggle('withRel', data.model === 'smart');
   const cut = !moreDays && valid.length > 7;
   $('days').innerHTML = (cut ? valid.slice(0, 7) : valid).map(d => {
     const idx = data.days.indexOf(d);
     const wet = d.rain != null && d.rain >= .1;
     return `<button data-day="${idx}">
+      ${data.model === 'smart' ? `<span class="rel${d.rel!=null && d.rel<60 ? ' low':''}">${d.rel==null ? '' : d.rel+'%'}</span>` : ''}
       ${idx === 0 ? todayIcon(d) : icon(dayCode(d), 1)}
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
       <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
@@ -691,21 +737,6 @@ function renderMain(){
 
 // «Oggi»: l'icona riguarda solo le ore che restano, e di notte usa la luna
 // Tempo di oggi da adesso in poi: usato per l'icona di «Oggi» e per quella in alto, accanto alla temperatura
-// Icona di un insieme di ore = media dei codici orari dei modelli.
-// I codici si mettono su una scala (0 sereno, 1 poco nuvoloso, 2 parz. nuvoloso, 3 coperto/nebbia,
-// 4 precipitazioni, 5 temporale), si fa la media e la si arrotonda; per 3 e 4 si mostra il codice
-// più frequente di quel gradino (es. nebbia invece di coperto, pioggerella invece di pioggia).
-const scale = c => c >= 95 ? 5 : (c === 45 || c === 48) ? 3 : c >= 51 ? 4 : Math.min(c, 3);
-function avgCode(hours){
-  const codes = hours.map(h => h.code).filter(c => c != null);
-  if (!codes.length) return null;
-  const r = Math.round(codes.reduce((a, c) => a + scale(c), 0) / codes.length);
-  if (r === 5) return 95;
-  if (r <= 2) return r;
-  const cnt = {}; codes.filter(c => scale(c) === r).forEach(c => cnt[c] = (cnt[c] || 0) + 1);
-  const e = Object.entries(cnt);
-  return e.length ? +e.sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0] : r;
-}
 // ore di un giorno come nel dettaglio: dall'1 a mezzanotte
 const dayHours = date => data.hours.filter(h => h.time >= date + 'T01:00' && h.time <= addDay(date, 1) + 'T00:00');
 // Oggi e icona in alto: solo le ore restanti di oggi (dalla prossima ora a mezzanotte)
@@ -713,10 +744,10 @@ function todayCode(){
   const c = data.current, d = data.days[0];
   if (!d) return c.code;
   const now = (c.time || '').slice(0,13) + ':00';
-  return avgCode(dayHours(d.date).filter(h => h.time > now)) ?? c.code;
+  return hoursCode(dayHours(d.date).filter(h => h.time > now)) ?? c.code;
 }
 // gli altri giorni: media di tutte le ore del giorno (se mancano le ore, il codice del giorno del modello)
-const dayCode = d => avgCode(dayHours(d.date)) ?? d.code;
+const dayCode = d => hoursCode(dayHours(d.date)) ?? d.code;
 // di notte (dopo il tramonto) sole → luna
 function todayIcon(){ return icon(todayCode(), data.current.day); }
 function hoursFor(i){
