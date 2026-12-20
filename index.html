@@ -795,7 +795,7 @@ function renderDetail(i){
     return sep + `<div class="row">
       <span class="h">${hr===0 ? 24 : hr}</span>${icon(h.code, h.day)}
       <span class="t">${num(h.t)}°</span>
-      ${rain >= .1 ? `<span class="p">${tube(rain, 5, 11, 32)}${mm(rain)} mm</span>` : '<span class="p none">- assenti -</span>'}
+      ${h.rain == null ? '<span class="p none" title="Il modello non fornisce le precipitazioni">–</span>' : rain >= .1 ? `<span class="p">${tube(rain, 5, 11, 32)}${mm(rain)} mm</span>` : '<span class="p none">- assenti -</span>'}
       <span class="aq"><i style="background:${aqColor(h.aqi)}"></i>Aria</span>
       <span class="w">${h.ws==null ? '–' : Math.round(h.ws)}/${h.wg==null ? '–' : Math.round(h.wg)}<br>${h.wd==null ? '' : dirName(h.wd)}</span>
       <span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M12 2 20 21 12 16.5 4 21Z" fill="#fff"/></svg></span></div>`;
