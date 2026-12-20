@@ -82,10 +82,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #place svg{flex:none}
 #desc{position:absolute;left:0;right:0;top:108px;text-align:center;font-size:15px;color:#f2f5fb}
 #mdlRow{position:absolute;left:0;right:0;top:136px;display:flex;justify-content:center;align-items:center;gap:8px;padding:0 16px}
-.arr2{display:none;width:30px;height:30px;border-radius:50%;place-items:center;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);flex:none}
-.arr2:hover{background:#15284d}
-@media (hover:hover) and (pointer:fine){.arr2{display:grid}}
-#mdl{height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 80px)}
+#mdl{height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
 #mdl span{overflow:hidden;text-overflow:ellipsis}
 #mdl b{font-weight:600;color:#fff}
 .st{color:#ffd21f;margin-left:5px}
@@ -116,9 +113,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
       <svg width="30" height="30" viewBox="0 0 30 30"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 18l8 8" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>
     <div id="desc"></div>
     <div id="mdlRow">
-      <button class="arr2" id="mdlPrev" aria-label="Modello precedente"><svg width="10" height="14" viewBox="0 0 10 14"><path d="M8 1 2 7l6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="mdl" aria-label="Cambia modello"><span>Modello: <b id="mdlName"></b></span></button>
-      <button class="arr2" id="mdlNext" aria-label="Modello successivo"><svg width="10" height="14" viewBox="0 0 10 14"><path d="M2 1l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div id="pill" class="round">
       <button id="btnFav" aria-label="Preferito"><svg width="30" height="28" viewBox="0 0 30 28"><path id="heart" d="M15 26.5C6 19.8 1.5 14.8 1.5 9.2 1.5 5 4.7 1.8 8.7 1.8c2.6 0 4.9 1.4 6.3 3.5 1.4-2.1 3.7-3.5 6.3-3.5 4 0 7.2 3.2 7.2 7.4 0 5.6-4.5 10.6-13.5 17.3Z" fill="none" stroke="#fff" stroke-width="2.2"/></svg></button>
@@ -282,6 +277,17 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 </div></div>
 
 </div>
+
+<!-- Frecce ai lati dell'elenco dei giorni (solo computer) -->
+<style>
+.side{position:fixed;top:50%;width:56px;height:56px;margin-top:-28px;border-radius:50%;display:none;place-items:center;background:var(--btn);border:1px solid var(--btn-line);box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:2}
+.side:hover{background:#2a4a85}
+#mdlPrev{left:max(8px,calc(50% - 280px - 72px))}
+#mdlNext{right:max(8px,calc(50% - 280px - 72px))}
+@media (hover:hover) and (pointer:fine) and (min-width:720px){body:not(.sub) .side{display:grid}}
+</style>
+<button class="side" id="mdlPrev" aria-label="Modello precedente"><svg width="16" height="24" viewBox="0 0 16 24"><path d="M13 2 3 12l10 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="side" id="mdlNext" aria-label="Modello successivo"><svg width="16" height="24" viewBox="0 0 16 24"><path d="M3 2l10 10L3 22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
 <script>
 {
@@ -692,6 +698,7 @@ function setPlace(p){
 const stack = ['main'];
 let anim = null;
 function slide(fromId, toId, fwd){
+  document.body.classList.toggle('sub', toId !== 'main');
   if (anim) anim();
   const a = $(fromId), b = $(toId);
   const top = fwd ? b : a, under = fwd ? a : b;
@@ -881,6 +888,13 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     }, 160);
   }
   sc.addEventListener('touchend', end); sc.addEventListener('touchcancel', end);
+  // frecce centrate in altezza sulla parte visibile dell'elenco dei giorni
+  const place2 = () => {
+    const r = list.getBoundingClientRect(), v = sc.getBoundingClientRect();
+    const top = Math.max(r.top, v.top), bottom = Math.min(r.bottom, v.bottom);
+    if (bottom > top) for (const id of ['mdlPrev','mdlNext']) $(id).style.top = ((top + bottom) / 2) + 'px';
+  };
+  new ResizeObserver(place2).observe(list); sc.addEventListener('scroll', place2, {passive:true}); addEventListener('resize', place2);
   $('mdlPrev').addEventListener('click', () => step(-1));
   $('mdlNext').addEventListener('click', () => step(1));
   addEventListener('keydown', e => {
