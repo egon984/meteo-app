@@ -1147,7 +1147,8 @@ function skyNow(){
   return {code:h.code, rain:h.rain, snow:h.snow, cloud:h.cloud, day:d, phase};
 }
 const sky = (() => {
-  const cv = $('sky'), cx = cv.getContext('2d');
+  const cv = $('sky'), mx = cv.getContext('2d'); let cx = mx; // cx: dove si disegna (il canvas visibile, o un livello durante la dissolvenza)
+  const layer = document.createElement('canvas'), lx = layer.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const force = new URLSearchParams(location.search).get('sfondo'); // anteprima: ?sfondo=sole|nuvole|pioggia|neve|temporale|nebbia|notte|alba|tramonto|crepuscolo|tramonto-coperto|tramonto-pioggia
   const FORCED = {sole:{code:0,cloud:5,day:1}, nuvole:{code:3,cloud:75,day:1}, pioggia:{code:63,rain:2,cloud:100,day:1},
@@ -1194,7 +1195,7 @@ const sky = (() => {
   }
   function resize(){
     dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr,0,0,dpr,0,0);
+    cv.width = layer.width = Math.round(W * dpr); cv.height = layer.height = Math.round(H * dpr); mx.setTransform(dpr,0,0,dpr,0,0); lx.setTransform(dpr,0,0,dpr,0,0);
     if (wx) build();
   }
   function draw(now){
@@ -1275,17 +1276,22 @@ const sky = (() => {
     if (wx.k === 'storm') { if (now > nextFlash) { flash = 1; nextFlash = now + rnd(6000, 14000); }
       if (flash > 0) { cx.fillStyle = `rgba(220,230,255,${.16 * flash})`; cx.fillRect(0,0,W,H); flash -= dt * 3; } }
   }
-  function fade(now){
-    if (!fadeT) return;
-    const a = 1 - (now - fadeT) / 1100;
-    if (a <= 0) { fadeT = 0; return; }
-    cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = a * a * (3 - 2 * a); cx.drawImage(snap, 0, 0); cx.restore();
+  // dissolvenza incrociata: vecchio × a + nuovo × (1 − a), così il nuovo sale mentre il vecchio scende
+  function frame(now){
+    const p = fadeT ? (now - fadeT) / 1100 : 1;
+    if (p >= 1 || !snap) { fadeT = 0; cx = mx; draw(now); return; }
+    const a = 1 - p * p * (3 - 2 * p);
+    cx = lx; draw(now); cx = mx;
+    mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, cv.width, cv.height);
+    mx.globalAlpha = a; mx.drawImage(snap, 0, 0);
+    mx.globalCompositeOperation = 'lighter'; mx.globalAlpha = 1 - a; mx.drawImage(layer, 0, 0);
+    mx.restore();
   }
   function loop(now){
     raf = 0;
     if (!wx || !on() || document.hidden) return;
     if (document.body.classList.contains('sub')) { setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 500); return; }
-    draw(now); fade(now);
+    frame(now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
