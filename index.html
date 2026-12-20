@@ -81,7 +81,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #placeName{font-size:31px;font-weight:500;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #place svg{flex:none}
 #desc{position:absolute;left:0;right:0;top:108px;text-align:center;font-size:15px;color:#f2f5fb}
-#mdl{position:absolute;left:50%;transform:translateX(-50%);top:136px;height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
+#mdlRow{position:absolute;left:0;right:0;top:136px;display:flex;justify-content:center;align-items:center;gap:8px;padding:0 16px}
+.arr2{display:none;width:30px;height:30px;border-radius:50%;place-items:center;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);flex:none}
+.arr2:hover{background:#15284d}
+@media (hover:hover) and (pointer:fine){.arr2{display:grid}}
+#mdl{height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 80px)}
 #mdl span{overflow:hidden;text-overflow:ellipsis}
 #mdl b{font-weight:600;color:#fff}
 .st{color:#ffd21f;margin-left:5px}
@@ -111,7 +115,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <button id="place" aria-label="Località preferite" aria-haspopup="menu"><span id="placeName">…</span>
       <svg width="30" height="30" viewBox="0 0 30 30"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="3"/><path d="M18 18l8 8" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg></button>
     <div id="desc"></div>
-    <button id="mdl" aria-label="Cambia modello"><span>Modello: <b id="mdlName"></b></span></button>
+    <div id="mdlRow">
+      <button class="arr2" id="mdlPrev" aria-label="Modello precedente"><svg width="10" height="14" viewBox="0 0 10 14"><path d="M8 1 2 7l6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="mdl" aria-label="Cambia modello"><span>Modello: <b id="mdlName"></b></span></button>
+      <button class="arr2" id="mdlNext" aria-label="Modello successivo"><svg width="10" height="14" viewBox="0 0 10 14"><path d="M2 1l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
     <div id="pill" class="round">
       <button id="btnFav" aria-label="Preferito"><svg width="30" height="28" viewBox="0 0 30 28"><path id="heart" d="M15 26.5C6 19.8 1.5 14.8 1.5 9.2 1.5 5 4.7 1.8 8.7 1.8c2.6 0 4.9 1.4 6.3 3.5 1.4-2.1 3.7-3.5 6.3-3.5 4 0 7.2 3.2 7.2 7.4 0 5.6-4.5 10.6-13.5 17.3Z" fill="none" stroke="#fff" stroke-width="2.2"/></svg></button>
       <button id="btnMore" aria-label="Altre azioni"><svg width="8" height="28" viewBox="0 0 8 28"><circle cx="4" cy="4" r="3.4" fill="#fff"/><circle cx="4" cy="14" r="3.4" fill="#fff"/><circle cx="4" cy="24" r="3.4" fill="#fff"/></svg></button>
@@ -845,8 +853,8 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 {
   // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
   const sc = $('mainScroll'), list = $('days');
-  // lo swipe scorre tutti: prima il predefinito, poi i preferiti (★), poi Smart, i modelli IA e quelli di Smart
-  const cycle = () => { const stars = store.get('stars', []), pref = store.get('model', 'best_match'); return [...new Set([pref, ...stars, 'smart', ...AI, ...SMART])]; };
+  // lo swipe scorre tutti: prima il predefinito, poi i preferiti (★), poi Best match, Smart, i modelli IA e quelli di Smart
+  const cycle = () => { const stars = store.get('stars', []), pref = store.get('model', 'best_match'); return [...new Set([pref, ...stars, 'best_match', 'smart', ...AI, ...SMART])]; };
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
@@ -860,15 +868,25 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     if (x0 == null || !horiz) { x0 = null; return; }
     x0 = null;
     if (Math.abs(dx) < 60) return move(0, 200);
-    const dir = dx < 0 ? 1 : -1, w = list.offsetWidth;
+    step(dx < 0 ? 1 : -1);
+  };
+  // dir 1 = modello successivo, -1 = precedente (swipe, frecce e tasti ← →)
+  function step(dir){
+    const w = list.offsetWidth;
     const ALL = cycle(), i = ALL.indexOf(model), next = i < 0 ? ALL[dir > 0 ? 0 : ALL.length - 1] : ALL[(i + dir + ALL.length) % ALL.length];
     move(-dir * w, 160);
     setTimeout(() => {
       selectModel(next, false);
       move(dir * w); requestAnimationFrame(() => requestAnimationFrame(() => move(0, 220)));
     }, 160);
-  };
+  }
   sc.addEventListener('touchend', end); sc.addEventListener('touchcancel', end);
+  $('mdlPrev').addEventListener('click', () => step(-1));
+  $('mdlNext').addEventListener('click', () => step(1));
+  addEventListener('keydown', e => {
+    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || stack.length > 1 || e.target.closest?.('input,textarea') || document.querySelector('.scrim.on')) return;
+    step(e.key === 'ArrowRight' ? 1 : -1);
+  });
 }
 
 // ---------- Preferenze: esporta e importa ----------
@@ -880,7 +898,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     const d = new Date(), name = `meteo-preferenze-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
     const file = new File([JSON.stringify(pack(), null, 2)], name, {type:'application/json'});
     try {
-      if (navigator.canShare?.({files:[file]})) { await navigator.share({files:[file], title:'Preferenze di Meteo'}); msg('Preferenze esportate.'); return; }
+      if (navigator.canShare?.({files:[file]})) { await navigator.share({files:[file]}); msg('Preferenze esportate.'); return; }
     } catch (e) { if (e.name === 'AbortError') return; }
     try {
       const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
