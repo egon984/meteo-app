@@ -45,6 +45,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 .shadow{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .round{display:grid;place-items:center;background:var(--btn);border:1px solid var(--btn-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 6px rgba(0,0,0,.25)}
 .wx{display:block;overflow:visible}
+:root{--bgc:var(--panel)}
+#now,#about,#prefs .head{--bgc:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -62,6 +64,19 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <path id="pCloud" d="M10 30C4.4 30 0 25.8 0 20.6 0 15.7 3.9 11.8 8.9 11.5 10.2 4.9 15.9 0 22.8 0c5.7 0 10.6 3.3 12.9 8.2a11 11 0 0 1 3.3-.5C45.1 7.7 50 12.6 50 18.8 50 25 45.1 30 39 30Z"/>
     <clipPath id="cCloud"><use href="#pCloud"/></clipPath>
     <path id="pDrop" d="M0-6.5C2.2-2.6 4.4-.2 4.4 2.9a4.4 4.4 0 0 1-8.8 0C-4.4-.2-2.2-2.6 0-6.5Z"/>
+    <!-- tema «piatto a due toni» -->
+    <clipPath id="fCl"><circle cx="20" cy="40" r="12"/><circle cx="33" cy="30" r="16"/><circle cx="48" cy="38" r="12"/><rect x="8" y="38" width="52" height="14" rx="7"/></clipPath>
+    <g id="fCloud"><g clip-path="url(#fCl)"><rect width="64" height="64" fill="#ffffff"/><rect y="41" width="64" height="20" fill="#d9e4f3"/></g></g>
+    <g id="fCloudG"><g clip-path="url(#fCl)"><rect width="64" height="64" fill="#b9c6d8"/><rect y="41" width="64" height="20" fill="#97a6bc"/></g></g>
+    <g id="fCloudB"><g clip-path="url(#fCl)"><rect width="64" height="64" fill="#e8eef7"/><rect y="41" width="64" height="20" fill="#c7d3e4"/></g></g>
+    <g id="fSun"><g stroke="#ffb627" stroke-width="5" stroke-linecap="round"><path d="M32 4v7M32 53v7M4 32h7M53 32h7M12.2 12.2l5 5M46.8 46.8l5 5M12.2 51.8l5-5M46.8 17.2l5-5"/></g><circle cx="32" cy="32" r="14" fill="#ffc83d"/><path d="M32 18a14 14 0 0 1 0 28z" fill="#ffb627"/></g>
+    <g id="fMoon"><path d="M36 8A24 24 0 1 0 58 40A19 19 0 0 1 36 8Z" fill="#f7e6a3"/><path d="M36 8A24 24 0 0 0 20 54A24 24 0 0 1 36 8Z" fill="#efd27a"/></g>
+    <path id="fDrop" d="M0-7c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C-5-.5-3-3 0-7z" fill="#4aa3ff"/>
+    <g id="fFlake" stroke="#ffffff" stroke-width="3" stroke-linecap="round"><path d="M0-6v12M-5.2-3l10.4 6M-5.2 3l10.4-6"/></g>
+    <!-- tema «a linea» -->
+    <path id="lCl" d="M18 50h30a11 11 0 0 0 1-22a15 15 0 0 0-29-3a12 12 0 0 0-2 25z"/>
+    <g id="lSun" fill="none" stroke-linecap="round"><circle cx="32" cy="32" r="11" stroke="#ffc83d" stroke-width="3.6"/><path d="M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4.2 4.2M44.8 44.8l4.2 4.2M15 49l4.2-4.2M44.8 19.2l4.2-4.2" stroke="#ffc83d" stroke-width="3.6"/></g>
+    <path id="lMoon" d="M40 10a21 21 0 1 0 14 34a17 17 0 0 1-14-34z" fill="none" stroke="#f3dc8a" stroke-width="3.6" stroke-linejoin="round"/>
   </defs>
 </svg>
 
@@ -200,6 +215,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 <style>
 #prefs .act{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;border-bottom:1px solid var(--line);text-align:left;font-size:17px}
 #prefs .act:last-child{border-bottom:0}
+#prefs .hd2{padding:16px 16px 8px;font-size:13px;font-weight:700;color:#9fb0cf}
+#prefs .hd2:first-child{padding-top:4px}
+#themeList .act{justify-content:space-between}
+#themeList .pv{display:flex;gap:4px}
+#themeList .pv .wx{width:34px;height:34px}
+#themeList .ck{color:#7fb0ff;font-size:20px;font-weight:700;width:22px;text-align:center}
 #prefs .act small{display:block;font-size:13px;color:#a9b8d4}
 #prefs .ok{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:#183262;font-size:14px;color:#dbe5f7;display:none}
 #prefs .ok.err{background:#4a1d2a}
@@ -210,8 +231,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <div class="ttl"><b>Preferenze</b></div>
   </div>
   <div class="scroll">
+    <div class="hd2">Icone del meteo</div>
+    <div class="panel" id="themeList"></div>
+    <div class="hd2">Copia delle preferenze</div>
     <div class="panel">
-      <button class="act" id="prefExport"><span>Esporta le preferenze<small>Salva un file con località preferite, modello predefinito e modelli con la stellina</small></span></button>
+      <button class="act" id="prefExport"><span>Esporta le preferenze<small>Salva un file con località preferite, modello predefinito, modelli con la stellina e icone scelte</small></span></button>
       <button class="act" id="prefImport"><span>Importa le preferenze<small>Carica un file esportato prima: sostituisce le preferenze attuali</small></span></button>
     </div>
     <input type="file" id="prefFile" accept=".json,application/json" hidden>
@@ -379,7 +403,57 @@ const flake = (x,y,k=1) => `<g transform="translate(${x} ${y}) scale(${k})" stro
 const bolt = `<path d="M31 36h11l-6 10h8L26 62.5l5.5-13H24Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
 const light = (day,cx,cy,r) => day ? sun(cx,cy,r) : moon(cx,cy,r*.95);
 
+// Temi delle icone: cartone (predefinito), piatto a due toni, a linea
+const THEMES = [['cartoon','Cartone'],['flat','Piatto a due toni'],['line','A linea']];
+let theme = store.get('theme', 'cartoon');
 function icon(code, day=1){
+  if (theme === 'flat') return iconFlat(code, day);
+  if (theme === 'line') return iconLine(code, day);
+  return iconCartoon(code, day);
+}
+const wrap = g => `<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
+const T = (x, y, k, ref) => `<g transform="translate(${x} ${y}) scale(${k})"><use href="#${ref}"/></g>`;
+function iconFlat(code, day){
+  const L = (x, y, k) => T(x, y, k, day ? 'fSun' : 'fMoon');
+  const dr = (x, y) => `<use href="#fDrop" transform="translate(${x} ${y}) rotate(15)"/>`;
+  const fl = (x, y) => `<use href="#fFlake" transform="translate(${x} ${y})"/>`;
+  let g = '';
+  if (code==null) g = '';
+  else if (code===0) g = day ? T(0,0,1,'fSun') : T(2,2,.94,'fMoon');
+  else if (code===1) g = L(14,-4,.72) + T(-4,14,.78,'fCloud');
+  else if (code===2) g = L(16,-6,.7) + T(-2,6,.95,'fCloud');
+  else if (code===3) g = T(12,-6,.8,'fCloudB') + T(-3,8,.95,'fCloud');
+  else if (code===45||code===48) g = T(0,-8,1,'fCloudB') + '<g stroke-linecap="round" stroke-width="5"><path d="M10 50h34" stroke="#c7d3e4"/><path d="M20 58h36" stroke="#a9b8cf"/></g>';
+  else if (code>=51&&code<=57) g = T(0,-10,1,'fCloudG') + dr(32,54);
+  else if (code>=61&&code<=67) g = T(0,-10,1,'fCloudG') + dr(20,52) + dr(34,56) + dr(48,52);
+  else if (code>=71&&code<=77||code===85||code===86) g = T(0,-10,1,'fCloudB') + fl(20,52) + fl(44,52) + fl(32,58);
+  else if (code>=80&&code<=82) g = L(16,-8,.66) + T(-2,-2,.95,'fCloudG') + dr(24,54) + dr(40,54);
+  else if (code>=95) g = T(0,-12,1,'fCloudG') + '<path d="M30 36h12l-6 9h7L25 62l5-12h-7z" fill="#ffd21f"/><path d="M42 36l-6 9h7L25 62l5-12z" fill="#ffb627"/>' + dr(15,52) + dr(51,52);
+  else g = T(-2,6,.95,'fCloud');
+  return wrap(g);
+}
+function iconLine(code, day){
+  const L = (x, y, k) => T(x, y, k, day ? 'lSun' : 'lMoon');
+  const CL = (x, y, k, col = '#ffffff') => `<use href="#lCl" transform="translate(${x} ${y}) scale(${k})" style="fill:var(--bgc)" stroke="${col}" stroke-width="${(3.6/k).toFixed(2)}" stroke-linejoin="round"/>`;
+  const rain = pts => pts.map(([x, y]) => `<path d="M${x} ${y}l-3 7" stroke="#5db2ff" stroke-width="3.6" stroke-linecap="round"/>`).join('');
+  const fl = (x, y) => `<g transform="translate(${x} ${y})" stroke="#bfe3ff" stroke-width="3" stroke-linecap="round"><path d="M0-5v10M-4.3-2.5l8.6 5M-4.3 2.5l8.6-5"/></g>`;
+  const G = '#c9d6e8';
+  let g = '';
+  if (code==null) g = '';
+  else if (code===0) g = T(0,0,1, day ? 'lSun' : 'lMoon');
+  else if (code===1) g = L(14,-6,.72) + CL(-2,14,.78);
+  else if (code===2) g = L(16,-8,.7) + CL(-4,4,1);
+  else if (code===3) g = CL(14,-4,.72,'#9fb3cf') + CL(-4,6,1);
+  else if (code===45||code===48) g = CL(-1,-8,1,G) + '<g stroke="#9fb3cf" stroke-width="3.6" stroke-linecap="round"><path d="M10 50h30M46 50h6M16 58h38"/></g>';
+  else if (code>=51&&code<=57) g = CL(-1,-10,1,G) + rain([[33,50]]);
+  else if (code>=61&&code<=67) g = CL(-1,-10,1,G) + rain([[22,48],[34,52],[46,48]]);
+  else if (code>=71&&code<=77||code===85||code===86) g = CL(-1,-10,1,G) + fl(21,52) + fl(43,52) + fl(32,59);
+  else if (code>=80&&code<=82) g = L(16,-10,.66) + CL(-3,-3,.96,G) + rain([[26,50],[40,50]]);
+  else if (code>=95) g = CL(-1,-12,1,G) + '<path d="M34 40l-7 11h9l-6 11" fill="none" stroke="#ffd21f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' + rain([[18,46],[50,46]]);
+  else g = CL(-4,4,1);
+  return wrap(g);
+}
+function iconCartoon(code, day){
   let g;
   const fog = `<g stroke-linecap="round"><path d="M8 50h44M14 59h38" stroke="${EDGE}" stroke-width="6"/><path d="M8 50h44M14 59h38" stroke="#e3e9f1" stroke-width="5"/></g>`;
   if (code==null) g = '';
@@ -715,7 +789,7 @@ let pushed = 0, ignorePop = 0;
 function go(id){
   const cur = stack[stack.length-1]; if (cur === id) return;
   if (id==='models') renderModels();
-  if (id==='prefs') $('prefMsg').style.display = 'none';
+  if (id==='prefs') { $('prefMsg').style.display = 'none'; renderThemes(); }
   if (id==='search') { $('q').value=''; renderResults([]); try { $('q').focus({preventScroll:true}); } catch {} }
   stack.push(id); slide(cur, id, true);
   try { history.pushState({s:id}, ''); pushed++; } catch {}
@@ -903,11 +977,25 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
   });
 }
 
+// ---------- Preferenze: tema delle icone ----------
+function renderThemes(){
+  const cur = theme;
+  $('themeList').innerHTML = THEMES.map(([id, name]) => {
+    theme = id; const pv = [0, 2, 61, 95].map(c => icon(c, 1)).join('') + icon(0, 0);
+    return `<button class="act" data-theme="${id}"><span>${esc(name)}${id === 'cartoon' ? '<small>Predefinito</small>' : ''}</span><span class="pv">${pv}</span><span class="ck">${id === cur ? '✓' : ''}</span></button>`;
+  }).join('');
+  theme = cur;
+}
+$('themeList').addEventListener('click', e => {
+  const b = e.target.closest('[data-theme]'); if (!b) return;
+  theme = b.dataset.theme; store.set('theme', theme); renderThemes(); renderMain();
+});
+
 // ---------- Preferenze: esporta e importa ----------
 {
   const msg = (t, err) => { const m = $('prefMsg'); m.textContent = t; m.classList.toggle('err', !!err); m.style.display = 'block'; };
   const pack = () => ({app:'meteo', version:1, exported:new Date().toISOString(),
-    place:store.get('place', DEFAULT_PLACE), favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', [])});
+    place:store.get('place', DEFAULT_PLACE), favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon')});
   $('prefExport').addEventListener('click', async () => {
     const d = new Date(), name = `meteo-preferenze-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
     const file = new File([JSON.stringify(pack(), null, 2)], name, {type:'application/json'});
@@ -933,6 +1021,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
       if (Array.isArray(j.stars)) store.set('stars', j.stars.filter(x => ids.includes(x)));
       if (ids.includes(j.model)) { model = j.model; store.set('model', model); }
       if (okPlace(j.place)) { place = clean(j.place); store.set('place', place); }
+      if (THEMES.some(t => t[0] === j.theme)) { theme = j.theme; store.set('theme', theme); renderThemes(); }
       data = store.get('data.'+key(place)+'.'+model, null);
       renderMain(); refresh(true);
       msg('Preferenze importate.');
