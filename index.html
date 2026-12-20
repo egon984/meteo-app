@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="init">
 <canvas id="sky" aria-hidden="true"></canvas>
 <style>
 /* Sfondo animato (preferenza): dietro tutto, solo sulla schermata principale */
@@ -59,6 +59,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
    di stato, e gli elementi a tutta altezza finiscono prima del fondo. Lo sfondo quindi aggiunge quell'altezza. */
 #sky{position:fixed;left:0;top:0;width:100%;height:calc(100% + env(safe-area-inset-top, 0px));height:calc(100lvh + env(safe-area-inset-top, 0px));z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
 body.anim #sky{opacity:1}
+/* all'apertura dell'app lo sfondo c'è subito, senza dissolvenza (era un «lampo» dal blu chiaro al cielo) */
+body.init #sky,body.init .screen{transition:none!important}
 #main{transition:background-color .9s ease}
 body.anim .screen{background-color:transparent}
 body.anim .screen.over{box-shadow:none}
@@ -1352,7 +1354,7 @@ const sky = (() => {
   function apply(){
     const vis = on() && !!wx;
     document.body.classList.toggle('anim', vis);
-    if (vis) { if (!W) resize(); start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
+    if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
   }
   addEventListener('resize', () => { if (W) resize(); start(); });
@@ -1662,6 +1664,7 @@ try {
 
 renderMain();
 refresh();
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('init')));
 }
 </script>
 </body>
