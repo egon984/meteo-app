@@ -1341,12 +1341,21 @@ const sky = (() => {
 $('animBtn').addEventListener('click', () => { store.set('anim', !store.get('anim', false)); sky.apply(); });
 
 // ---------- Diagnosi dell'altezza dello schermo (solo con ?diag nell'indirizzo) ----------
-if (new URLSearchParams(location.search).has('diag')) {
+// si accende anche nell'app installata: tre tocchi su «Versione» in Informazioni (e tre per spegnerla)
+{ let n = 0, t = 0; $('ver').addEventListener('click', () => { const now = Date.now(); n = now - t < 800 ? n + 1 : 1; t = now;
+  if (n >= 3) { store.set('diag', !store.get('diag', false)); location.reload(); } }); }
+if (new URLSearchParams(location.search).has('diag') || store.get('diag', false)) {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:8px;right:8px;top:45%;z-index:99;background:rgba(0,0,0,.8);color:#fff;font:13px/1.4 monospace;padding:8px;border-radius:8px;pointer-events:none;white-space:pre';
   document.body.appendChild(box);
-  const show = () => { const r = $('sky').getBoundingClientRect(), a = $('app').getBoundingClientRect(), vv = window.visualViewport;
-    box.textContent = `versione ${document.getElementById('ver')?.textContent || ''}\ninnerHeight ${innerHeight}  clientHeight ${document.documentElement.clientHeight}\nscreen ${screen.width}×${screen.height}  dpr ${devicePixelRatio}\nvisualViewport ${vv ? Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) : '–'}\ncanvas ${Math.round(r.top)}→${Math.round(r.bottom)}  app ${Math.round(a.top)}→${Math.round(a.bottom)}\nbody ${document.body.clientHeight}  standalone ${matchMedia('(display-mode: standalone)').matches}`; };
+  // segni: rosso = fondo dello sfondo animato, verde = «bottom: 0» degli elementi fissi
+  const red = document.createElement('div'), green = document.createElement('div');
+  red.style.cssText = 'position:fixed;left:0;width:50%;height:6px;background:#f00;z-index:99;pointer-events:none';
+  green.style.cssText = 'position:fixed;right:0;bottom:0;width:50%;height:6px;background:#0f0;z-index:99;pointer-events:none';
+  document.body.append(red, green);
+  const show = () => { red.style.top = ($('sky').getBoundingClientRect().bottom - 6) + 'px'; const r = $('sky').getBoundingClientRect(), a = $('app').getBoundingClientRect(), vv = window.visualViewport;
+    const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top);width:1px;visibility:hidden'; document.body.appendChild(probe); const sat = probe.offsetHeight; probe.remove();
+    box.textContent = `safe-top ${sat}  sky css ${getComputedStyle($('sky')).height}\nversione ${document.getElementById('ver')?.textContent || ''}\ninnerHeight ${innerHeight}  clientHeight ${document.documentElement.clientHeight}\nscreen ${screen.width}×${screen.height}  dpr ${devicePixelRatio}\nvisualViewport ${vv ? Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) : '–'}\ncanvas ${Math.round(r.top)}→${Math.round(r.bottom)}  app ${Math.round(a.top)}→${Math.round(a.bottom)}\nbody ${document.body.clientHeight}  standalone ${matchMedia('(display-mode: standalone)').matches}`; };
   show(); addEventListener('resize', show); visualViewport?.addEventListener('resize', show); setInterval(show, 1000);
 }
 
