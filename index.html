@@ -1201,7 +1201,13 @@ const sky = (() => {
   function resize(){
     // sul telefono le barre del browser cambiano un po' l'altezza mentre si scorre: in quel caso lo sfondo non si rifà
     const w0 = W, h0 = H;
-    dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth || innerWidth; H = Math.max(cv.clientHeight, innerHeight);
+    dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth || innerWidth;
+    // sul telefono lo sfondo è alto quanto lo schermo fisico: Chrome per iPhone, nascondendo la barra in basso,
+    // allunga la pagina oltre l'altezza che il CSS dà agli elementi fissi
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const tall = innerHeight >= innerWidth, sh = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); // su iPhone screen non ruota
+    H = Math.max(innerHeight, document.documentElement.clientHeight, touch ? sh : 0);
+    cv.style.height = H + 'px';
     if (w0 && W === w0 && Math.abs(H - h0) < h0 * .2) { cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0)); return; }
     cv.width = layer.width = oldL.width = Math.round(W * dpr); cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0));
     if (wx) build();
@@ -1226,7 +1232,7 @@ const sky = (() => {
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
       // sole basso vicino all'orizzonte (in basso): a destra al tramonto, a sinistra all'alba
       if (clear && wx.ph !== 'twi') {
-        const big = W > 700, r = big ? Math.min(46, W * .03) : 26, sx = wx.ph === 'dusk' ? W * (big ? .8 : .78) : W * (big ? .2 : .22), sy = H - r * (big ? 2.2 : 1.6);
+        const big = W > 700, r = big ? Math.min(46, W * .03) : 26, sx = wx.ph === 'dusk' ? W * (big ? .8 : .78) : W * (big ? .2 : .22), sy = Math.min(H, innerHeight) - r * (big ? 2.2 : 1.6);
         cx.save(); cx.globalCompositeOperation = 'lighter';
         let gg = cx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * .6);
         gg.addColorStop(0, 'rgba(255,170,90,.38)'); gg.addColorStop(.15, 'rgba(255,130,70,.16)'); gg.addColorStop(1, 'rgba(255,130,70,0)');
