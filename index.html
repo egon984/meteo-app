@@ -54,9 +54,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 <canvas id="sky" aria-hidden="true"></canvas>
 <style>
 /* Sfondo animato (preferenza): dietro tutto, solo sulla schermata principale */
-#sky{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}
-body.anim #sky{display:block}
-body.anim #main{background:transparent}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
+body.anim #sky{opacity:1}
+#main{transition:background-color .9s ease}
+body.anim #main{background-color:transparent}
 .sw{flex:none;width:51px;height:31px;border-radius:16px;background:#3a4c6e;position:relative;transition:background .2s}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s var(--ease)}
 .sw.on{background:#34c759}.sw.on::after{transform:translateX(20px)}
@@ -1306,7 +1307,7 @@ const sky = (() => {
   function apply(){
     const vis = on() && !!wx;
     document.body.classList.toggle('anim', vis);
-    if (vis) { if (!W) resize(); start(); } else cx.clearRect(0, 0, W, H);
+    if (vis) { if (!W) resize(); start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
   }
   addEventListener('resize', () => { if (W) resize(); start(); });
