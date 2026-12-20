@@ -406,7 +406,12 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem('meteo.'+k); return v==null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v){
     try { localStorage.setItem('meteo.'+k, JSON.stringify(v)); } catch {}
-    if (SYNCED.includes(k) && !applyingRemote) { try { localStorage.setItem('meteo.prefsUpdated', JSON.stringify(Date.now())); } catch {} onPrefsChange(); }
+    if (SYNCED.includes(k) && !applyingRemote) {
+      // ogni preferenza ricorda quando è stata cambiata: la sincronizzazione unisce voce per voce
+      const now = Date.now();
+      try { localStorage.setItem('meteo.prefsUpdated', JSON.stringify(now)); const t = JSON.parse(localStorage.getItem('meteo.prefsTimes') || '{}'); t[k] = now; localStorage.setItem('meteo.prefsTimes', JSON.stringify(t)); } catch {}
+      onPrefsChange();
+    }
   },
 };
 let place = store.get('place', DEFAULT_PLACE);
@@ -1312,11 +1317,14 @@ const sync = (() => {
       body:JSON.stringify(obj, null, 2)});
     if (!r.ok) throw new Error('HTTP ' + r.status);
   }
-  const local = () => ({app:'meteo', updated:store.get('prefsUpdated', 0),
+  // quando è stata cambiata ogni voce; per le modifiche fatte prima di questa versione vale la data generale
+  const times = () => { const t = store.get('prefsTimes', {}), u = store.get('prefsUpdated', 0); return Object.fromEntries(SYNCED.map(k => [k, t[k] || u])); };
+  const local = () => ({app:'meteo', updated:store.get('prefsUpdated', 0), times:times(),
     favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', false)});
-  function apply(j){
+  function apply(j, only){
     const ids = MODELS.flatMap(([, l]) => l.map(m => m[0]));
     const okPlace = x => x && typeof x.name === 'string' && Number.isFinite(+x.lat) && Number.isFinite(+x.lon);
+    if (only) j = Object.fromEntries(Object.entries(j).filter(([k]) => !SYNCED.includes(k) || only.includes(k)));
     applyingRemote = true;
     try {
       if (Array.isArray(j.favs)) { favs = j.favs.filter(okPlace).map(x => ({name:String(x.name), sub:String(x.sub ?? ''), lat:+x.lat, lon:+x.lon})); store.set('favs', favs); }
@@ -1328,7 +1336,8 @@ const sync = (() => {
         store.set('model', j.model);
         if (model === oldPref && model !== j.model) { model = j.model; data = store.get('data.'+key(place)+'.'+model, null) || data; refresh(true); }
       }
-      store.set('prefsUpdated', j.updated);
+      const t = store.get('prefsTimes', {}); (only || SYNCED).forEach(k => { t[k] = j.times?.[k] || j.updated || 0; }); store.set('prefsTimes', t);
+      store.set('prefsUpdated', Math.max(store.get('prefsUpdated', 0), j.updated || 0));
     } finally { applyingRemote = false; }
     renderMain(); if (stack[stack.length-1] === 'prefs') renderThemes();
     if (stack[stack.length-1] === 'models') renderModels();
@@ -1340,8 +1349,16 @@ const sync = (() => {
     busySync = true; setStatus('Sincronizzazione…');
     try {
       const remote = await download(), mine = local();
-      if (remote && (remote.updated || 0) > (mine.updated || 0)) apply(remote);
-      else if (!remote || (mine.updated || 0) > (remote.updated || 0)) { if (!mine.updated) { mine.updated = Date.now(); store.set('prefsUpdated', mine.updated); } await upload(mine); }
+      // voce per voce vince la modifica più recente; una voce che il file non ha (versione vecchia) resta quella di qui
+      const rt = k => remote && k in remote ? (remote.times?.[k] || remote.updated || 0) : -1;
+      const take = remote ? SYNCED.filter(k => rt(k) > (mine.times[k] || 0)) : [];
+      const give = SYNCED.filter(k => rt(k) < (mine.times[k] || 0) || rt(k) === -1);
+      if (take.length) apply(remote, take);
+      if (!remote || give.length) {
+        const out = local();
+        if (!out.updated) { out.updated = Date.now(); store.set('prefsUpdated', out.updated); out.times = times(); }
+        await upload(out);
+      }
       store.set('lastSync', Date.now()); setStatus('');
     } catch (e) { console.warn(e); setStatus('Errore: ' + e.message, true); }
     finally { busySync = false; if (pending) { pending = false; setTimeout(run, 500); } }
