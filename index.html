@@ -678,7 +678,7 @@ function renderMain(){
     const idx = data.days.indexOf(d);
     const wet = d.rain != null && d.rain >= .1;
     return `<button data-day="${idx}">
-      ${idx === 0 ? todayIcon(d) : icon(d.code, 1)}
+      ${idx === 0 ? todayIcon(d) : icon(dayCode(d), 1)}
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
       <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
       <span class="mn">${Math.round(d.tmin)}°</span><span class="mx">${Math.round(d.tmax)}°</span></button>`;
@@ -691,16 +691,32 @@ function renderMain(){
 
 // «Oggi»: l'icona riguarda solo le ore che restano, e di notte usa la luna
 // Tempo di oggi da adesso in poi: usato per l'icona di «Oggi» e per quella in alto, accanto alla temperatura
-// Oggi e icona in alto: le ore restanti di oggi (dalla prossima ora fino a mezzanotte, le stesse del dettaglio).
-// Tra i codici che il modello dà a quelle ore si prende il più severo: è la stessa regola con cui
-// Open-Meteo calcola il codice del giorno (weather_code giornaliero = il più severo della giornata).
+// Icona di un insieme di ore = media dei codici orari dei modelli.
+// I codici si mettono su una scala (0 sereno, 1 poco nuvoloso, 2 parz. nuvoloso, 3 coperto/nebbia,
+// 4 precipitazioni, 5 temporale), si fa la media e la si arrotonda; per 3 e 4 si mostra il codice
+// più frequente di quel gradino (es. nebbia invece di coperto, pioggerella invece di pioggia).
+const scale = c => c >= 95 ? 5 : (c === 45 || c === 48) ? 3 : c >= 51 ? 4 : Math.min(c, 3);
+function avgCode(hours){
+  const codes = hours.map(h => h.code).filter(c => c != null);
+  if (!codes.length) return null;
+  const r = Math.round(codes.reduce((a, c) => a + scale(c), 0) / codes.length);
+  if (r === 5) return 95;
+  if (r <= 2) return r;
+  const cnt = {}; codes.filter(c => scale(c) === r).forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+  const e = Object.entries(cnt);
+  return e.length ? +e.sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0] : r;
+}
+// ore di un giorno come nel dettaglio: dall'1 a mezzanotte
+const dayHours = date => data.hours.filter(h => h.time >= date + 'T01:00' && h.time <= addDay(date, 1) + 'T00:00');
+// Oggi e icona in alto: solo le ore restanti di oggi (dalla prossima ora a mezzanotte)
 function todayCode(){
   const c = data.current, d = data.days[0];
   if (!d) return c.code;
-  const now = (c.time || '').slice(0,13) + ':00', end = addDay(d.date, 1) + 'T00:00';
-  const codes = data.hours.filter(h => h.time > now && h.time <= end && h.code != null).map(h => h.code);
-  return codes.length ? Math.max(...codes) : c.code;
+  const now = (c.time || '').slice(0,13) + ':00';
+  return avgCode(dayHours(d.date).filter(h => h.time > now)) ?? c.code;
 }
+// gli altri giorni: media di tutte le ore del giorno (se mancano le ore, il codice del giorno del modello)
+const dayCode = d => avgCode(dayHours(d.date)) ?? d.code;
 // di notte (dopo il tramonto) sole → luna
 function todayIcon(){ return icon(todayCode(), data.current.day); }
 function hoursFor(i){
