@@ -54,7 +54,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 <canvas id="sky" aria-hidden="true"></canvas>
 <style>
 /* Sfondo animato (preferenza): dietro tutto, solo sulla schermata principale */
-#sky{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
+/* altezza «grande» dello schermo (anche dietro le barre del browser e la zona in basso dell'iPhone) */
+#sky{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;min-height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
 body.anim #sky{opacity:1}
 #main{transition:background-color .9s ease}
 body.anim #main{background-color:transparent}
@@ -1200,7 +1201,7 @@ const sky = (() => {
   function resize(){
     // sul telefono le barre del browser cambiano un po' l'altezza mentre si scorre: in quel caso lo sfondo non si rifà
     const w0 = W, h0 = H;
-    dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
+    dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth || innerWidth; H = Math.max(cv.clientHeight, innerHeight);
     if (w0 && W === w0 && Math.abs(H - h0) < h0 * .2) { cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0)); return; }
     cv.width = layer.width = oldL.width = Math.round(W * dpr); cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0));
     if (wx) build();
