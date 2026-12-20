@@ -1138,13 +1138,16 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 // ---------- Sfondo animato ----------
 // il tempo dell'ora in corso (la prima ora del dettaglio di oggi), con i dati del modello scelto
 function skyNow(){
-  const now = (data.current.time || '').slice(0,13) + ':00';
-  const i = Math.max(0, data.hours.findIndex(x => x.time > now)), h = data.hours[i];
-  if (!h) return null;
-  // alba e tramonto dal dato giorno/notte del modello: ultima ora di luce = tramonto, prima ora di buio = crepuscolo, prima ora di luce = alba
-  const dd = x => x == null ? null : (x.day === 0 || x.day === false ? 0 : 1), d = dd(h) ?? data.current.day, pv = dd(data.hours[i-1]), nx = dd(data.hours[i+1]);
+  // lo sfondo mostra lo stesso tempo dell'icona in alto (resto della giornata) e lo stesso giorno/notte di adesso;
+  // tramonto/alba/crepuscolo quando l'ora di adesso e quella vicina sono una di giorno e una di notte (dato del modello)
+  const c = data.current, now = (c.time || '').slice(0,13) + ':00';
+  const code = todayCode() ?? c.code;
+  if (code == null) return null;
+  const i = data.hours.findIndex(x => x.time === now);
+  const dd = x => x == null || x.day == null ? null : (x.day === 0 || x.day === false ? 0 : 1);
+  const d = c.day === 0 || c.day === false ? 0 : 1, pv = i > 0 ? dd(data.hours[i-1]) : null, nx = i >= 0 ? dd(data.hours[i+1]) : null;
   const phase = d && nx === 0 ? 'dusk' : !d && pv === 1 ? 'twi' : d && pv === 0 ? 'dawn' : null;
-  return {code:h.code, rain:h.rain, snow:h.snow, cloud:h.cloud, day:d, phase};
+  return {code, day:d, phase};
 }
 const sky = (() => {
   const cv = $('sky'), mx = cv.getContext('2d'); let cx = mx; // cx: dove si disegna (il canvas visibile, o un livello durante la dissolvenza)
