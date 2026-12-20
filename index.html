@@ -1359,6 +1359,16 @@ const sky = (() => {
 })();
 $('animBtn').addEventListener('click', () => { store.set('anim', !store.get('anim', false)); sky.apply(); });
 
+// ---------- Diagnosi dell'altezza dello schermo (solo con ?diag nell'indirizzo) ----------
+if (new URLSearchParams(location.search).has('diag')) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:8px;right:8px;top:45%;z-index:99;background:rgba(0,0,0,.8);color:#fff;font:13px/1.4 monospace;padding:8px;border-radius:8px;pointer-events:none;white-space:pre';
+  document.body.appendChild(box);
+  const show = () => { const r = $('sky').getBoundingClientRect(), a = $('app').getBoundingClientRect(), vv = window.visualViewport;
+    box.textContent = `versione ${document.getElementById('ver')?.textContent || ''}\ninnerHeight ${innerHeight}  clientHeight ${document.documentElement.clientHeight}\nscreen ${screen.width}×${screen.height}  dpr ${devicePixelRatio}\nvisualViewport ${vv ? Math.round(vv.height) + ' top ' + Math.round(vv.offsetTop) : '–'}\ncanvas ${Math.round(r.top)}→${Math.round(r.bottom)}  app ${Math.round(a.top)}→${Math.round(a.bottom)}\nbody ${document.body.clientHeight}  standalone ${matchMedia('(display-mode: standalone)').matches}`; };
+  show(); addEventListener('resize', show); visualViewport?.addEventListener('resize', show); setInterval(show, 1000);
+}
+
 // ---------- Preferenze: tema delle icone ----------
 function renderThemes(){
   const cur = theme;
