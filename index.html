@@ -1363,7 +1363,14 @@ const sky = (() => {
     const c = BASE.map((v, i) => Math.round(v * (1 - d) + [2, 7, 22][i] * d));
     return `rgb(${c.join(',')})`;
   }
+  // Sul telefono (app sulla Home) iOS legge il colore della fascia solo all'apertura: lo si fissa allora, e la
+  // sfumatura in cima va sempre verso quel colore (altrimenti, cambiando città o modello, si rivedeva lo stacco).
+  let band = null;
   function tint(vis){
+    if (standalone && matchMedia('(pointer: coarse)').matches) {
+      if (band == null && vis) { band = topColor(wx); document.documentElement.style.backgroundColor = band; document.body.style.backgroundColor = band; if (meta) meta.setAttribute('content', band); }
+      return;
+    }
     const col = vis ? topColor(wx) : '';
     document.documentElement.style.backgroundColor = col; document.body.style.backgroundColor = col;
     if (meta) meta.setAttribute('content', col || '#124487');
