@@ -64,6 +64,23 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <path id="pCloud" d="M10 30C4.4 30 0 25.8 0 20.6 0 15.7 3.9 11.8 8.9 11.5 10.2 4.9 15.9 0 22.8 0c5.7 0 10.6 3.3 12.9 8.2a11 11 0 0 1 3.3-.5C45.1 7.7 50 12.6 50 18.8 50 25 45.1 30 39 30Z"/>
     <clipPath id="cCloud"><use href="#pCloud"/></clipPath>
     <path id="pDrop" d="M0-6.5C2.2-2.6 4.4-.2 4.4 2.9a4.4 4.4 0 0 1-8.8 0C-4.4-.2-2.2-2.6 0-6.5Z"/>
+    <!-- tema «luminoso» -->
+    <radialGradient id="uS" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffe066"/><stop offset=".8" stop-color="#ffb020"/><stop offset="1" stop-color="#f28c00"/></radialGradient>
+    <radialGradient id="uHalo" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#ffcc33" stop-opacity=".45"/><stop offset="1" stop-color="#ffcc33" stop-opacity="0"/></radialGradient>
+    <radialGradient id="uM" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e9edf6"/><stop offset="1" stop-color="#b8c2d6"/></radialGradient>
+    <radialGradient id="uC" cx="45%" cy="25%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef3fa"/><stop offset="1" stop-color="#b9c6da"/></radialGradient>
+    <radialGradient id="uD" cx="45%" cy="25%" r="85%"><stop offset="0" stop-color="#dfe5ef"/><stop offset=".6" stop-color="#9eaabd"/><stop offset="1" stop-color="#66738a"/></radialGradient>
+    <linearGradient id="uR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#1f7ff0"/></linearGradient>
+    <linearGradient id="uB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffd21f"/><stop offset="1" stop-color="#ff9a00"/></linearGradient>
+    <filter id="uSh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.8" flood-color="#000" flood-opacity=".35"/></filter>
+    <filter id="uGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <path id="uP" d="M15 48c-6.6 0-12-5-12-11.3c0-5.8 4.4-10.5 10-11.2C14.6 17.2 21.7 11 30.3 11c7.2 0 13.4 4.4 16 10.7c.9-.2 1.8-.3 2.7-.3c7.2 0 13 5.8 13 13.3S56.2 48 49 48Z"/>
+    <g id="uSun"><circle cx="32" cy="32" r="27" fill="url(#uHalo)"/><circle cx="32" cy="32" r="16" fill="url(#uS)"/><ellipse cx="26" cy="25" rx="5" ry="3.2" fill="#fff" opacity=".55" transform="rotate(-30 26 25)"/></g>
+    <g id="uMoon"><path d="M36 8A24 24 0 1 0 58 40A19 19 0 0 1 36 8Z" fill="url(#uM)" filter="url(#uSh)"/><circle cx="24" cy="38" r="3" fill="#cfd6e4"/><circle cx="33" cy="48" r="2" fill="#cfd6e4"/><circle cx="19" cy="27" r="1.6" fill="#cfd6e4"/></g>
+    <g id="uCloud"><use href="#uP" fill="url(#uC)" filter="url(#uSh)"/></g>
+    <g id="uCloudD"><use href="#uP" fill="url(#uD)" filter="url(#uSh)"/></g>
+    <path id="uDrop" d="M0-7c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C-5-.5-3-3 0-7z" fill="url(#uR)"/>
+    <g id="uFlake" filter="url(#uGlow)" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"><path d="M0-6v12M-5.2-3l10.4 6M-5.2 3l10.4-6"/></g>
     <!-- tema «a linea» -->
     <path id="lCl" d="M18 50h30a11 11 0 0 0 1-22a15 15 0 0 0-29-3a12 12 0 0 0-2 25z"/>
     <g id="lSun" fill="none" stroke-linecap="round"><circle cx="32" cy="32" r="11" stroke="#ffc83d" stroke-width="3.6"/><path d="M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4.2 4.2M44.8 44.8l4.2 4.2M15 49l4.2-4.2M44.8 19.2l4.2-4.2" stroke="#ffc83d" stroke-width="3.6"/></g>
@@ -394,16 +411,36 @@ const flake = (x,y,k=1) => `<g transform="translate(${x} ${y}) scale(${k})" stro
 const bolt = `<path d="M31 36h11l-6 10h8L26 62.5l5.5-13H24Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
 const light = (day,cx,cy,r) => day ? sun(cx,cy,r) : moon(cx,cy,r*.95);
 
-// Temi delle icone: cartone (predefinito) e a linea
-const THEMES = [['cartoon','Cartone'],['line','A linea']];
+// Temi delle icone: cartone (predefinito), a linea, luminoso
+const THEMES = [['cartoon','Cartone'],['line','A linea'],['glossy','Luminoso']];
 let theme = store.get('theme', 'cartoon');
 if (!THEMES.some(t => t[0] === theme)) theme = 'cartoon'; // tema tolto (es. «piatto a due toni»)
 function icon(code, day=1){
   if (theme === 'line') return iconLine(code, day);
+  if (theme === 'glossy') return iconGlossy(code, day);
   return iconCartoon(code, day);
 }
 const wrap = g => `<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
 const T = (x, y, k, ref) => `<g transform="translate(${x} ${y}) scale(${k})"><use href="#${ref}"/></g>`;
+function iconGlossy(code, day){
+  const L = (x, y, k) => T(x, y, k, day ? 'uSun' : 'uMoon');
+  const dr = (x, y) => `<use href="#uDrop" transform="translate(${x} ${y}) rotate(12)"/>`;
+  const fl = (x, y) => `<use href="#uFlake" transform="translate(${x} ${y})"/>`;
+  let g = '';
+  if (code==null) g = '';
+  else if (code===0) g = day ? T(0,0,1,'uSun') : T(2,2,.94,'uMoon');
+  else if (code===1) g = (day ? L(16,-4,.68) : L(24,0,.56)) + T(-2,16,.72,'uCloud');
+  else if (code===2) g = (day ? L(18,-6,.66) : L(26,-2,.56)) + T(0,8,.92,'uCloud');
+  else if (code===3) g = T(14,-4,.74,'uCloudD') + T(-1,10,.92,'uCloud');
+  else if (code===45||code===48) g = T(0,-6,1,'uCloud') + '<g stroke-linecap="round" stroke-width="4.5" opacity=".85"><path d="M10 52h36" stroke="#dbe4f1"/><path d="M18 60h36" stroke="#b9c6da"/></g>';
+  else if (code>=51&&code<=57) g = T(0,-8,1,'uCloudD') + dr(32,54);
+  else if (code>=61&&code<=67) g = T(0,-8,1,'uCloudD') + dr(20,52) + dr(33,57) + dr(46,52);
+  else if (code>=71&&code<=77||code===85||code===86) g = T(0,-8,1,'uCloud') + fl(19,52) + fl(45,52) + fl(32,58);
+  else if (code>=80&&code<=82) g = (day ? L(18,-8,.62) : L(26,-4,.52)) + T(0,-1,.94,'uCloudD') + dr(24,54) + dr(40,54);
+  else if (code>=95) g = T(0,-10,1,'uCloudD') + '<path d="M31 34h12l-6 9h7L26 62l5-12h-7z" fill="url(#uB)" filter="url(#uGlow)"/>' + dr(14,52) + dr(52,52);
+  else g = T(0,8,.92,'uCloud');
+  return wrap(g);
+}
 function iconLine(code, day){
   const L = (x, y, k) => T(x, y, k, day ? 'lSun' : 'lMoon');
   const CL = (x, y, k, col = '#ffffff') => `<use href="#lCl" transform="translate(${x} ${y}) scale(${k})" style="fill:var(--bgc)" stroke="${col}" stroke-width="${(3.6/k).toFixed(2)}" stroke-linejoin="round"/>`;
