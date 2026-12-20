@@ -680,7 +680,8 @@ function hoursCode(hours){
   const cl = pool.map(h => h.cloud).filter(x => x != null);
   return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
 }
-const groupOf = c => c == null ? null : isPrecip(c) ? 'p' : c <= 1 ? 'b' : 'n';   // bello · nuvoloso · precipitazioni
+// esiti per l'attendibilità: sole o variabile (0–2) · coperto o nebbia (3, 45, 48) · precipitazioni
+const groupOf = c => c == null ? null : isPrecip(c) ? 'p' : c <= 2 ? 'v' : 'c';
 
 function smartData(r){
   const H = r.hourly, D = r.daily, C = r.current;
@@ -699,6 +700,8 @@ function smartData(r){
     return {time:t, t:te, rain, ws:wmean(ws, w), wg:m('wind_gusts_10m'), wd:vecDir(all(H,'wind_direction_10m',i), ws, w),
       day:di, cloud, snow, code, n:all(H,'temperature_2m',i).filter(x=>x!=null).length};
   });
+  // un modello «copre» la località se ha almeno un dato orario in tutta la previsione
+  const covers = SMART.map(mm => (val(H,'temperature_2m',mm) || []).some(x => x != null));
   const days = D.time.map((t, i) => {
     const w = W(Math.max(0, leadH(t+'T12:00', now))), m = v => wmean(all(D,v,i), w);
     // Attendibilità: ogni modello dà il suo esito del giorno (bello, nuvoloso, precipitazioni) con le sue ore;
@@ -709,6 +712,7 @@ function smartData(r){
     H.time.forEach((x, j) => { if (x >= from && x <= to && (i > 0 || x > nowH)) idx.push(j); });
     const tally = {}; let total = 0;
     SMART.forEach((mm, k) => {
+      if (!covers[k]) return;    // modello che non copre questa località: non conta né a favore né contro
       total += w[k];
       const hrs = idx.map(j => ({code:val(H,'weather_code',mm)?.[j], rain:val(H,'precipitation',mm)?.[j], snow:val(H,'snowfall',mm)?.[j], cloud:val(H,'cloud_cover',mm)?.[j], day:hours[j]?.day}))
         .filter(h => h.code != null || h.rain != null);
