@@ -1148,14 +1148,14 @@ function skyNow(){
 }
 const sky = (() => {
   const cv = $('sky'), mx = cv.getContext('2d'); let cx = mx; // cx: dove si disegna (il canvas visibile, o un livello durante la dissolvenza)
-  const layer = document.createElement('canvas'), lx = layer.getContext('2d');
+  const layer = document.createElement('canvas'), lx = layer.getContext('2d'), oldL = document.createElement('canvas'), ox = oldL.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const force = new URLSearchParams(location.search).get('sfondo'); // anteprima: ?sfondo=sole|nuvole|pioggia|neve|temporale|nebbia|notte|alba|tramonto|crepuscolo|tramonto-coperto|tramonto-pioggia
   const FORCED = {sole:{code:0,cloud:5,day:1}, nuvole:{code:3,cloud:75,day:1}, pioggia:{code:63,rain:2,cloud:100,day:1},
     neve:{code:73,snow:1,rain:1,cloud:100,day:1}, temporale:{code:95,rain:5,cloud:100,day:1}, nebbia:{code:45,cloud:100,day:1}, notte:{code:0,cloud:10,day:0},
     tramonto:{code:1,cloud:30,day:1,phase:'dusk'}, crepuscolo:{code:1,cloud:30,day:0,phase:'twi'}, alba:{code:1,cloud:30,day:1,phase:'dawn'},
     'tramonto-coperto':{code:3,cloud:95,day:1,phase:'dusk'}, 'tramonto-pioggia':{code:61,rain:1,cloud:100,day:1,phase:'dusk'}};
-  let snap = null, fadeT = 0, W = 0, H = 0, dpr = 1, wx = null, kind = '', parts = [], clouds = [], stars = [], flash = 0, nextFlash = 0, raf = 0, last = 0, t0 = performance.now();
+  let old = null, fadeT = 0, W = 0, H = 0, dpr = 1, wx = null, kind = '', parts = [], clouds = [], stars = [], flash = 0, nextFlash = 0, raf = 0, last = 0, t0 = performance.now();
   const on = () => !!force || store.get('anim', false);
   // nuvola morbida pre-disegnata (bianca o grigia)
   const sprite = col => { const c = document.createElement('canvas'); c.width = 360; c.height = 240; const g = c.getContext('2d'); g.translate(20, 40); // margine: nessun cerchio tocca il bordo
@@ -1195,11 +1195,11 @@ const sky = (() => {
   }
   function resize(){
     dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
-    cv.width = layer.width = Math.round(W * dpr); cv.height = layer.height = Math.round(H * dpr); mx.setTransform(dpr,0,0,dpr,0,0); lx.setTransform(dpr,0,0,dpr,0,0);
+    cv.width = layer.width = oldL.width = Math.round(W * dpr); cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0));
     if (wx) build();
   }
-  function draw(now){
-    const dt = Math.min(.05, (now - last) / 1000 || 0), t = (now - t0) / 1000; last = now;
+  function draw(now, dt){
+    const t = (now - t0) / 1000;
     cx.clearRect(0, 0, W, H);
     // cielo: leggero velo, più scuro con pioggia e temporale, più chiaro col sole
     // di notte il cielo diventa blu notte (al crepuscolo un po' meno); di giorno si scurisce solo con pioggia, temporale e coperto
@@ -1277,13 +1277,18 @@ const sky = (() => {
       if (flash > 0) { cx.fillStyle = `rgba(220,230,255,${.16 * flash})`; cx.fillRect(0,0,W,H); flash -= dt * 3; } }
   }
   // dissolvenza incrociata: vecchio × a + nuovo × (1 − a), così il nuovo sale mentre il vecchio scende
+  // stato di una scena (per animare insieme quella vecchia e quella nuova durante la dissolvenza)
+  const grab = () => ({wx, clouds, parts, stars, flash, nextFlash});
+  const put = o => ({wx, clouds, parts, stars, flash, nextFlash} = o);
   function frame(now){
+    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     const p = fadeT ? (now - fadeT) / 1100 : 1;
-    if (p >= 1 || !snap) { fadeT = 0; cx = mx; draw(now); return; }
-    const a = 1 - p * p * (3 - 2 * p);
-    cx = lx; draw(now); cx = mx;
+    if (p >= 1 || !old) { fadeT = 0; old = null; cx = mx; draw(now, dt); return; }
+    const a = 1 - p * p * (3 - 2 * p), cur = grab();
+    put(old); cx = ox; draw(now, dt); old = grab(); put(cur);
+    cx = lx; draw(now, dt); cx = mx;
     mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, cv.width, cv.height);
-    mx.globalAlpha = a; mx.drawImage(snap, 0, 0);
+    mx.globalAlpha = a; mx.drawImage(oldL, 0, 0);
     mx.globalCompositeOperation = 'lighter'; mx.globalAlpha = 1 - a; mx.drawImage(layer, 0, 0);
     mx.restore();
   }
@@ -1302,10 +1307,8 @@ const sky = (() => {
     const k = w && JSON.stringify(w);
     if (k !== kind) {
       // dissolvenza: l'ultimo fotogramma dello sfondo di prima sfuma sopra quello nuovo (cambio di modello, di località, di ora)
-      if (wx && w && W && document.body.classList.contains('anim') && !reduce.matches) {
-        snap = snap || document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height;
-        const sc = snap.getContext('2d'); sc.clearRect(0, 0, snap.width, snap.height); sc.drawImage(cv, 0, 0); fadeT = performance.now();
-      }
+      // dissolvenza incrociata: lo sfondo di prima continua ad animarsi mentre sfuma (cambio di modello, di località, di ora)
+      if (wx && w && W && document.body.classList.contains('anim') && !reduce.matches) { old = grab(); fadeT = performance.now(); }
       kind = k; wx = w; if (wx) build();
     }
     apply();
