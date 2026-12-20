@@ -765,8 +765,18 @@ function todayCode(){
     const wet = rest.filter(h => (h.rain || 0) >= .1).length;
     code = snow > wet / 2 ? (rain < 3 ? 71 : 73) : codes.some(x => x >= 80 && x <= 82) ? 80 : rain < 5 ? 61 : rain < 15 ? 63 : 65;
   } else if (rain >= .1) code = 51;
-  else if (codes.filter(x => x === 45 || x === 48).length > rest.length / 2) code = 45;
-  else { const n = [0,0,0,0]; codes.forEach(x => n[Math.min(x, 3)]++); code = n.indexOf(Math.max(...n)); }
+  else {
+    // nuvole e nebbia: si guardano solo le ore della stessa parte della giornata di adesso
+    // (di giorno le ore di luce, dopo il tramonto quelle di notte), altrimenti il sereno notturno
+    // «vince» su un pomeriggio nuvoloso
+    const same = rest.filter(h => (h.day ? 1 : 0) === (c.day ? 1 : 0)), pool = same.length ? same : rest;
+    const pc = pool.map(h => h.code);
+    if (pc.filter(x => x === 45 || x === 48).length > pool.length / 2) code = 45;
+    else {
+      const n = [0,0,0,0]; pc.forEach(x => n[Math.min(x, 3)]++);
+      const max = Math.max(...n); code = n.lastIndexOf(max);   // a parità, il caso più nuvoloso
+    }
+  }
   return code;
 }
 // di notte (dopo il tramonto) sole → luna
