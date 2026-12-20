@@ -81,6 +81,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <g id="uCloudD"><use href="#uP" fill="url(#uD)" filter="url(#uSh)"/></g>
     <path id="uDrop" d="M0-7c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C-5-.5-3-3 0-7z" fill="url(#uR)"/>
     <g id="uFlake" filter="url(#uGlow)" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"><path d="M0-6v12M-5.2-3l10.4 6M-5.2 3l10.4-6"/></g>
+    <!-- tema «neon» -->
+    <filter id="nNeon" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b1"/><feGaussianBlur in="SourceGraphic" stdDeviation=".8" result="b2"/><feMerge><feMergeNode in="b1"/><feMergeNode in="b1"/><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <!-- tema «a linea» -->
     <path id="lCl" d="M18 50h30a11 11 0 0 0 1-22a15 15 0 0 0-29-3a12 12 0 0 0-2 25z"/>
     <g id="lSun" fill="none" stroke-linecap="round"><circle cx="32" cy="32" r="11" stroke="#ffc83d" stroke-width="3.6"/><path d="M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4.2 4.2M44.8 44.8l4.2 4.2M15 49l4.2-4.2M44.8 19.2l4.2-4.2" stroke="#ffc83d" stroke-width="3.6"/></g>
@@ -411,13 +413,14 @@ const flake = (x,y,k=1) => `<g transform="translate(${x} ${y}) scale(${k})" stro
 const bolt = `<path d="M31 36h11l-6 10h8L26 62.5l5.5-13H24Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
 const light = (day,cx,cy,r) => day ? sun(cx,cy,r) : moon(cx,cy,r*.95);
 
-// Temi delle icone: cartone (predefinito), a linea, luminoso
-const THEMES = [['cartoon','Cartone'],['line','A linea'],['glossy','Luminoso']];
+// Temi delle icone: cartone (predefinito), a linea, luminoso, neon
+const THEMES = [['cartoon','Cartone'],['line','A linea'],['glossy','Luminoso'],['neon','Neon']];
 let theme = store.get('theme', 'cartoon');
 if (!THEMES.some(t => t[0] === theme)) theme = 'cartoon'; // tema tolto (es. «piatto a due toni»)
 function icon(code, day=1){
   if (theme === 'line') return iconLine(code, day);
   if (theme === 'glossy') return iconGlossy(code, day);
+  if (theme === 'neon') return iconNeon(code, day);
   return iconCartoon(code, day);
 }
 const wrap = g => `<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
@@ -440,6 +443,30 @@ function iconGlossy(code, day){
   else if (code>=95) g = T(0,-10,1,'uCloudD') + '<path d="M31 34h12l-6 9h7L26 62l5-12h-7z" fill="url(#uB)" filter="url(#uGlow)"/>' + dr(14,52) + dr(52,52);
   else g = T(0,8,.92,'uCloud');
   return wrap(g);
+}
+function iconNeon(code, day){
+  const Y = '#ffe14d', C = '#8fe3ff', C2 = '#5fa8d8', R = '#3ea0ff', M = '#fff2b0', W = '#ffffff', Z = '#ffcf33';
+  const N = g => `<g filter="url(#nNeon)" fill="none" stroke-linecap="round" stroke-linejoin="round">${g}</g>`;
+  const sun = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><circle cx="32" cy="32" r="10" stroke="${Y}" stroke-width="${2.6/k}"/><path d="M32 10v6M32 48v6M10 32h6M48 32h6M16.4 16.4l4.3 4.3M43.3 43.3l4.3 4.3M16.4 47.6l4.3-4.3M43.3 20.7l4.3-4.3" stroke="${Y}" stroke-width="${2.6/k}"/></g>`;
+  const moon = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M38 12a19 19 0 1 0 13 31a15 15 0 0 1-13-31z" stroke="${M}" stroke-width="${2.6/k}"/></g>`;
+  const L = (x, y, k) => day ? sun(x, y, k) : moon(x + 6, y + 2, k * .92);
+  const cl = (x, y, k, col = C) => `<use href="#lCl" transform="translate(${x} ${y}) scale(${k})" style="fill:var(--bgc)" stroke="${col}" stroke-width="${(2.6/k).toFixed(2)}"/>`;
+  const rain = pts => pts.map(([x, y]) => `<path d="M${x} ${y}l-3 8" stroke="${R}" stroke-width="2.6"/>`).join('');
+  const fl = (x, y) => `<path transform="translate(${x} ${y})" d="M0-5v10M-4.3-2.5l8.6 5M-4.3 2.5l8.6-5" stroke="${W}" stroke-width="2.2"/>`;
+  let g = '';
+  if (code==null) g = '';
+  else if (code===0) g = day ? sun(0,0,1) : moon(0,0,1);
+  else if (code===1) g = L(14,-6,.74) + cl(-2,14,.78);
+  else if (code===2) g = L(16,-8,.72) + cl(-4,4,1);
+  else if (code===3) g = cl(14,-4,.72,C2) + cl(-4,6,1);
+  else if (code===45||code===48) g = cl(-1,-8,1) + `<path d="M10 50h30M46 50h6M16 58h38" stroke="${C2}" stroke-width="2.6"/>`;
+  else if (code>=51&&code<=57) g = cl(-1,-10,1) + rain([[33,49]]);
+  else if (code>=61&&code<=67) g = cl(-1,-10,1) + rain([[22,47],[34,51],[46,47]]);
+  else if (code>=71&&code<=77||code===85||code===86) g = cl(-1,-10,1) + fl(21,52) + fl(43,52) + fl(32,59);
+  else if (code>=80&&code<=82) g = L(16,-10,.68) + cl(-3,-3,.96) + rain([[26,49],[40,49]]);
+  else if (code>=95) g = cl(-1,-12,1) + `<path d="M34 39l-7 11h9l-6 12" stroke="${Z}" stroke-width="2.8"/>` + rain([[18,45],[50,45]]);
+  else g = cl(-4,4,1);
+  return wrap(N(g));
 }
 function iconLine(code, day){
   const L = (x, y, k) => T(x, y, k, day ? 'lSun' : 'lMoon');
