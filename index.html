@@ -940,7 +940,9 @@ async function doRefresh(){
         : e.status >= 500 ? 'Open-Meteo non risponde in questo momento (errore ' + e.status + ').'
         : e.status ? 'Open-Meteo ha risposto con un errore (' + e.status + (e.reason ? ': ' + e.reason : '') + ').'
         : navigator.onLine === false ? 'Senza connessione.' : 'Non riesco a raggiungere Open-Meteo.';
-      m.textContent = why + (cached ? ' Mostro le ultime previsioni scaricate.' : /Riprova/.test(why) ? '' : ' Riprova più tardi.');
+      // il limite è per indirizzo Internet: sul telefono in rete mobile, la modalità aereo per un attimo ne dà uno nuovo
+      const tip = e.status === 429 && matchMedia('(pointer: coarse)').matches ? ' Sul telefono puoi provare a mettere la modalità aereo per qualche secondo e poi toglierla: con la rete mobile cambia l\'indirizzo Internet e il limite riparte da zero.' : '';
+      m.textContent = why + (cached ? ' Mostro le ultime previsioni scaricate.' : /Riprova/.test(why) ? '' : ' Riprova più tardi.') + tip;
     }
   }
   renderMain();
