@@ -1200,8 +1200,10 @@ const sky = (() => {
     const dt = Math.min(.05, (now - last) / 1000 || 0), t = (now - t0) / 1000; last = now;
     cx.clearRect(0, 0, W, H);
     // cielo: leggero velo, più scuro con pioggia e temporale, più chiaro col sole
-    const dark = wx.k === 'storm' ? .35 : wx.k === 'rain' ? .2 : wx.ph === 'twi' ? .15 : !wx.day ? .25 : wx.cl > 80 ? .1 : 0;
-    if (dark) { cx.fillStyle = `rgba(4,12,30,${dark})`; cx.fillRect(0,0,W,H); }
+    // di notte il cielo diventa blu notte (al crepuscolo un po' meno); di giorno si scurisce solo con pioggia, temporale e coperto
+    const wd = wx.k === 'storm' ? .35 : wx.k === 'rain' ? .2 : wx.cl > 80 ? .1 : 0;
+    const dark = !wx.day ? (wx.ph === 'twi' ? .42 : .66) + wd * .4 : wd;
+    if (dark) { cx.fillStyle = `rgba(2,7,22,${Math.min(.8, dark)})`; cx.fillRect(0,0,W,H); }
     // stelle
     stars.forEach(s => { cx.globalAlpha = .55 + .4 * Math.sin(t * s.f + s.p); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 7); cx.fill(); });
     cx.globalAlpha = 1;
