@@ -1154,14 +1154,20 @@ const sync = (() => {
   }
   function soon(){ clearTimeout(timer); timer = setTimeout(run, 1500); }
   function setStatus(t, err){ status = err ? t : t; statusErr = !!err; if (stack[stack.length-1] === 'prefs') render(); }
-  let statusErr = false, waitingCode = null;
+  let statusErr = false, waitingCode = null, waitingUrl = '', opened = true;
+  // la coppia PKCE si prepara prima del tocco: Safari blocca le finestre aperte dopo un'attesa
+  let prepared = null;
+  const prepare = () => { if (!prepared) pkce().then(x => { prepared = x; }); };
   async function connect(){
-    const {v, c} = await pkce(), st = b64url(crypto.getRandomValues(new Uint8Array(12)));
+    const pair = prepared || await pkce(); prepared = null;
+    const {v, c} = pair, st = b64url(crypto.getRandomValues(new Uint8Array(12)));
     const q = {client_id:DBX_KEY, response_type:'code', code_challenge:c, code_challenge_method:'S256', token_access_type:'offline'};
     if (standalone()) {
       // dall'icona della Home il ritorno non arriva all'app: Dropbox mostra un codice da incollare
-      waitingCode = v; render();
-      window.open('https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams(q), '_blank');
+      const authUrl = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams(q);
+      waitingCode = v; waitingUrl = authUrl;
+      const w = window.open(authUrl, '_blank');
+      opened = !!w; render();
     } else {
       sessionStorage.setItem('meteo.pkce', JSON.stringify({v, st}));
       location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({...q, state:st, redirect_uri:DBX_REDIRECT});
@@ -1188,10 +1194,11 @@ const sync = (() => {
       box.innerHTML = `<div class="sst"><span class="dot ${statusErr ? 'err' : 'on'}"></span><span>Collegato a Dropbox${c.email ? ' (' + esc(c.email) + ')' : ''}<br><small style="color:#a9b8d4">${esc(status || (last ? 'Ultima sincronizzazione: ' + new Date(last).toLocaleString('it-IT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : ''))}</small></span></div>
         <button class="act" data-sync="now">Sincronizza ora</button><button class="act" data-sync="off">Scollega Dropbox</button>`;
     } else if (waitingCode) {
-      box.innerHTML = `<div class="note">Approva l'accesso nella pagina di Dropbox, copia il codice che ti mostra e incollalo qui.</div>
+      box.innerHTML = `<div class="note">${opened ? '' : `<a href="${esc(waitingUrl)}" target="_blank" rel="noopener" style="color:#9cc2ff;font-weight:600">Apri la pagina di Dropbox</a><br>`}Approva l'accesso nella pagina di Dropbox, copia il codice che ti mostra e incollalo qui.${opened ? ` Se la pagina non si è aperta, <a href="${esc(waitingUrl)}" target="_blank" rel="noopener" style="color:#9cc2ff">aprila da qui</a>.` : ''}</div>
         <div class="code"><input id="dbxCode" placeholder="Codice di Dropbox" autocomplete="off" autocapitalize="off"><button data-sync="code">Collega</button></div>
         <button class="act" data-sync="cancel">Annulla</button>`;
     } else {
+      prepare();
       box.innerHTML = `<button class="act" data-sync="on"><span>Collega Dropbox<small>Località preferite, modello predefinito, stelline e icone uguali su tutti i dispositivi</small></span></button>`;
     }
   }
