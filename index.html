@@ -29,7 +29,6 @@ if (matchMedia('(pointer: coarse)').matches) {
 @media (min-width:860px){:root{--dur:290ms}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);touch-action:manipulation}
-html{transition:background-color .3s linear}
 body{font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
@@ -55,8 +54,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 <canvas id="sky" aria-hidden="true"></canvas>
 <style>
 /* Sfondo animato (preferenza): dietro tutto, solo sulla schermata principale */
-/* altezza «grande» dello schermo (anche dietro le barre del browser e la zona in basso dell'iPhone) */
-#sky{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;min-height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
+/* App sulla Home di iOS con la barra di stato trasparente: iOS dichiara uno schermo più basso dell'altezza della barra
+   di stato, e gli elementi a tutta altezza finiscono prima del fondo. Lo sfondo quindi aggiunge quell'altezza. */
+#sky{position:fixed;left:0;top:0;width:100%;height:calc(100% + env(safe-area-inset-top, 0px));height:calc(100lvh + env(safe-area-inset-top, 0px));z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
 body.anim #sky{opacity:1}
 #main{transition:background-color .9s ease}
 body.anim #main{background-color:transparent}
@@ -1155,6 +1155,7 @@ const sky = (() => {
   const cv = $('sky'), mx = cv.getContext('2d'); let cx = mx; // cx: dove si disegna (il canvas visibile, o un livello durante la dissolvenza)
   const layer = document.createElement('canvas'), lx = layer.getContext('2d'), oldL = document.createElement('canvas'), ox = oldL.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const force = new URLSearchParams(location.search).get('sfondo'); // anteprima: ?sfondo=sole|nuvole|pioggia|neve|temporale|nebbia|notte|alba|tramonto|crepuscolo|tramonto-coperto|tramonto-pioggia
   const FORCED = {sole:{code:0,cloud:5,day:1}, nuvole:{code:3,cloud:75,day:1}, pioggia:{code:63,rain:2,cloud:100,day:1},
     neve:{code:73,snow:1,rain:1,cloud:100,day:1}, temporale:{code:95,rain:5,cloud:100,day:1}, nebbia:{code:45,cloud:100,day:1}, notte:{code:0,cloud:10,day:0},
@@ -1202,13 +1203,7 @@ const sky = (() => {
   function resize(){
     // sul telefono le barre del browser cambiano un po' l'altezza mentre si scorre: in quel caso lo sfondo non si rifà
     const w0 = W, h0 = H;
-    dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth || innerWidth;
-    // sul telefono lo sfondo è alto quanto lo schermo fisico: Chrome per iPhone, nascondendo la barra in basso,
-    // allunga la pagina oltre l'altezza che il CSS dà agli elementi fissi
-    const touch = matchMedia('(pointer: coarse)').matches;
-    const tall = innerHeight >= innerWidth, sh = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height); // su iPhone screen non ruota
-    H = Math.max(innerHeight, document.documentElement.clientHeight, touch ? sh : 0);
-    cv.style.height = H + 'px';
+    dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth || innerWidth; H = Math.round(cv.getBoundingClientRect().height) || innerHeight;
     if (w0 && W === w0 && Math.abs(H - h0) < h0 * .2) { cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0)); return; }
     cv.width = layer.width = oldL.width = Math.round(W * dpr); cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0));
     if (wx) build();
@@ -1233,7 +1228,7 @@ const sky = (() => {
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
       // sole basso vicino all'orizzonte (in basso): a destra al tramonto, a sinistra all'alba
       if (clear && wx.ph !== 'twi') {
-        const big = W > 700, r = big ? Math.min(46, W * .03) : 26, sx = wx.ph === 'dusk' ? W * (big ? .8 : .78) : W * (big ? .2 : .22), sy = Math.min(H, innerHeight) - r * (big ? 2.2 : 1.6);
+        const big = W > 700, r = big ? Math.min(46, W * .03) : 26, sx = wx.ph === 'dusk' ? W * (big ? .8 : .78) : W * (big ? .2 : .22), sy = (standalone ? H : Math.min(H, innerHeight)) - r * (big ? 2.2 : 1.6);
         cx.save(); cx.globalCompositeOperation = 'lighter';
         let gg = cx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * .6);
         gg.addColorStop(0, 'rgba(255,170,90,.38)'); gg.addColorStop(.15, 'rgba(255,130,70,.16)'); gg.addColorStop(1, 'rgba(255,130,70,0)');
@@ -1307,24 +1302,11 @@ const sky = (() => {
     mx.globalCompositeOperation = 'lighter'; mx.globalAlpha = 1 - a; mx.drawImage(layer, 0, 0);
     mx.restore();
   }
-  // Chrome per iPhone non disegna gli elementi fissi nella striscia in basso che compare quando nasconde la barra:
-  // lì si vede solo il colore di fondo della pagina, che quindi segue il colore del bordo inferiore dello sfondo
-  let edgeT = 0;
-  function edge(now){
-    if (now - edgeT < 300) return; edgeT = now;
-    try {
-      const y = Math.max(0, Math.min(cv.height, Math.round(Math.min(H, innerHeight) * dpr)) - 2), d = mx.getImageData(0, y, cv.width, 1).data;
-      let r = 0, g = 0, b = 0, n = 0;
-      // il canvas sta sopra il fondo #124487: colore visto = pixel × alfa + fondo × (1 − alfa)
-      for (let i = 0; i < d.length; i += 4 * 8) { const a = d[i+3] / 255; r += d[i] * a + 18 * (1 - a); g += d[i+1] * a + 68 * (1 - a); b += d[i+2] * a + 135 * (1 - a); n++; }
-      document.documentElement.style.backgroundColor = `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})`;
-    } catch {}
-  }
   function loop(now){
     raf = 0;
     if (!wx || !on() || document.hidden) return;
     if (document.body.classList.contains('sub')) { setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 500); return; }
-    frame(now); edge(now);
+    frame(now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
@@ -1348,7 +1330,6 @@ const sky = (() => {
   function apply(){
     const vis = on() && !!wx;
     document.body.classList.toggle('anim', vis);
-    if (!vis) document.documentElement.style.backgroundColor = '';
     if (vis) { if (!W) resize(); start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
   }
