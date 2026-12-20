@@ -1138,15 +1138,21 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 // il tempo dell'ora in corso (la prima ora del dettaglio di oggi), con i dati del modello scelto
 function skyNow(){
   const now = (data.current.time || '').slice(0,13) + ':00';
-  const h = data.hours.find(x => x.time > now) || data.hours[0];
-  return h ? {code:h.code, rain:h.rain, snow:h.snow, cloud:h.cloud, day:h.day ?? data.current.day} : null;
+  const i = Math.max(0, data.hours.findIndex(x => x.time > now)), h = data.hours[i];
+  if (!h) return null;
+  // alba e tramonto dal dato giorno/notte del modello: ultima ora di luce = tramonto, prima ora di buio = crepuscolo, prima ora di luce = alba
+  const dd = x => x == null ? null : (x.day === 0 || x.day === false ? 0 : 1), d = dd(h) ?? data.current.day, pv = dd(data.hours[i-1]), nx = dd(data.hours[i+1]);
+  const phase = d && nx === 0 ? 'dusk' : !d && pv === 1 ? 'twi' : d && pv === 0 ? 'dawn' : null;
+  return {code:h.code, rain:h.rain, snow:h.snow, cloud:h.cloud, day:d, phase};
 }
 const sky = (() => {
   const cv = $('sky'), cx = cv.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const force = new URLSearchParams(location.search).get('sfondo'); // anteprima: ?sfondo=sole|nuvole|pioggia|neve|temporale|nebbia|notte
+  const force = new URLSearchParams(location.search).get('sfondo'); // anteprima: ?sfondo=sole|nuvole|pioggia|neve|temporale|nebbia|notte|alba|tramonto|crepuscolo|tramonto-coperto|tramonto-pioggia
   const FORCED = {sole:{code:0,cloud:5,day:1}, nuvole:{code:3,cloud:75,day:1}, pioggia:{code:63,rain:2,cloud:100,day:1},
-    neve:{code:73,snow:1,rain:1,cloud:100,day:1}, temporale:{code:95,rain:5,cloud:100,day:1}, nebbia:{code:45,cloud:100,day:1}, notte:{code:0,cloud:10,day:0}};
+    neve:{code:73,snow:1,rain:1,cloud:100,day:1}, temporale:{code:95,rain:5,cloud:100,day:1}, nebbia:{code:45,cloud:100,day:1}, notte:{code:0,cloud:10,day:0},
+    tramonto:{code:1,cloud:30,day:1,phase:'dusk'}, crepuscolo:{code:1,cloud:30,day:0,phase:'twi'}, alba:{code:1,cloud:30,day:1,phase:'dawn'},
+    'tramonto-coperto':{code:3,cloud:95,day:1,phase:'dusk'}, 'tramonto-pioggia':{code:61,rain:1,cloud:100,day:1,phase:'dusk'}};
   let W = 0, H = 0, dpr = 1, wx = null, kind = '', parts = [], clouds = [], stars = [], flash = 0, nextFlash = 0, raf = 0, last = 0, t0 = performance.now();
   const on = () => !!force || store.get('anim', false);
   // nuvola morbida pre-disegnata (bianca o grigia)
@@ -1155,7 +1161,7 @@ const sky = (() => {
       const rg = g.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,col+'1)'); rg.addColorStop(.6,col+'.6)'); rg.addColorStop(1,col+'0)');
       g.fillStyle = rg; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); });
     return c; };
-  const WHITE = sprite('rgba(255,255,255,'), GREY = sprite('rgba(150,162,182,');
+  const WHITE = sprite('rgba(255,255,255,'), GREY = sprite('rgba(150,162,182,'), WARM = sprite('rgba(255,196,180,'); // nuvole rosate al tramonto
   const rnd = (a, b) => a + Math.random() * (b - a);
   // le nuvole stanno dove si vedono: in alto, sopra l'elenco, e in basso, sotto
   const cloudY = () => Math.random() < .65 ? rnd(-.06, .16) * H : rnd(.62, .92) * H;
@@ -1170,7 +1176,7 @@ const sky = (() => {
     else if (c >= 51 || (c == null && r >= .1)) { k = 'rain'; n = c >= 51 && c <= 57 ? .25 : c === 65 || c === 82 ? 1 : c === 63 || c === 81 ? .65 : .4; }
     else if (c === 45 || c === 48) k = 'fog';
     if (k !== 'clear' && k !== 'fog') cl = Math.max(cl, 85);
-    return {k, n, cl, day: h.day === 0 || h.day === false ? 0 : 1};
+    return {k, n, cl, day: h.day === 0 || h.day === false ? 0 : 1, ph: h.phase || null};
   }
   function build(){
     const area = W * H / 360000; // circa uno schermo di telefono = 1
@@ -1182,7 +1188,7 @@ const sky = (() => {
     if (wx.k === 'snow') { const np = Math.round((40 + 140 * wx.n) * area);
       for (let i = 0; i < np; i++) parts.push({x:rnd(0,W), y:rnd(0,H), r:rnd(1.2,3.2), v:rnd(25,70), p:rnd(0,7)}); }
     stars = [];
-    if (!wx.day && wx.cl < 70) for (let i = 0; i < Math.round(140 * area * (1 - wx.cl/100)); i++) stars.push({x:rnd(0,W), y:rnd(0,H), r:rnd(.6,1.7), p:rnd(0,7), f:rnd(.6,1.6)});
+    if (!wx.day && wx.cl < 70) for (let i = 0; i < Math.round((wx.ph === 'twi' ? 45 : 140) * area * (1 - wx.cl/100)); i++) stars.push({x:rnd(0,W), y:rnd(0,H), r:rnd(.6,1.7), p:rnd(0,7), f:rnd(.6,1.6)});
     nextFlash = performance.now() + rnd(4000, 9000);
   }
   function resize(){
@@ -1194,13 +1200,33 @@ const sky = (() => {
     const dt = Math.min(.05, (now - last) / 1000 || 0), t = (now - t0) / 1000; last = now;
     cx.clearRect(0, 0, W, H);
     // cielo: leggero velo, più scuro con pioggia e temporale, più chiaro col sole
-    const dark = wx.k === 'storm' ? .35 : wx.k === 'rain' ? .2 : !wx.day ? .25 : wx.cl > 80 ? .1 : 0;
+    const dark = wx.k === 'storm' ? .35 : wx.k === 'rain' ? .2 : wx.ph === 'twi' ? .15 : !wx.day ? .25 : wx.cl > 80 ? .1 : 0;
     if (dark) { cx.fillStyle = `rgba(4,12,30,${dark})`; cx.fillRect(0,0,W,H); }
     // stelle
     stars.forEach(s => { cx.globalAlpha = .55 + .4 * Math.sin(t * s.f + s.p); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 7); cx.fill(); });
     cx.globalAlpha = 1;
+    // alba, tramonto e crepuscolo: cielo caldo che sfuma dal basso (più tenue se coperto o se piove)
+    if (wx.ph) {
+      const clear = wx.k === 'clear' && wx.cl < 80, f = wx.ph === 'twi' ? .7 : 1, k2 = (clear ? 1 : .45) * f;
+      const g = cx.createLinearGradient(0, H, 0, 0);
+      if (wx.ph === 'twi') { g.addColorStop(0, `rgba(255,120,60,${.40*k2})`); g.addColorStop(.25, `rgba(200,90,120,${.28*k2})`); g.addColorStop(.6, `rgba(90,60,140,${.18*k2})`); g.addColorStop(1, 'rgba(40,30,90,0)'); }
+      else { g.addColorStop(0, `rgba(255,150,60,${.55*k2})`); g.addColorStop(.3, `rgba(255,120,110,${.35*k2})`); g.addColorStop(.65, `rgba(210,110,160,${.16*k2})`); g.addColorStop(1, 'rgba(210,110,160,0)'); }
+      cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      // sole basso vicino all'orizzonte (in basso): a destra al tramonto, a sinistra all'alba
+      if (clear && wx.ph !== 'twi') {
+        const big = W > 700, r = big ? Math.min(46, W * .03) : 26, sx = wx.ph === 'dusk' ? W * (big ? .8 : .78) : W * (big ? .2 : .22), sy = H - r * (big ? 2.2 : 1.6);
+        cx.save(); cx.globalCompositeOperation = 'lighter';
+        let gg = cx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * .6);
+        gg.addColorStop(0, 'rgba(255,170,90,.38)'); gg.addColorStop(.15, 'rgba(255,130,70,.16)'); gg.addColorStop(1, 'rgba(255,130,70,0)');
+        cx.fillStyle = gg; cx.fillRect(0, 0, W, H);
+        gg = cx.createRadialGradient(sx, sy, 0, sx, sy, r * 2.6);
+        gg.addColorStop(0, 'rgba(255,248,220,1)'); gg.addColorStop(.33, 'rgba(255,214,150,.95)'); gg.addColorStop(.42, 'rgba(255,150,80,.55)'); gg.addColorStop(.7, 'rgba(255,120,60,.15)'); gg.addColorStop(1, 'rgba(255,120,60,0)');
+        cx.fillStyle = gg; cx.beginPath(); cx.arc(sx, sy, r * 2.6, 0, 7); cx.fill();
+        cx.restore();
+      }
+    }
     // sole realistico: disco sovraesposto, corona e alone ampio, raggi di luce tenui che ruotano piano, piccoli riflessi della lente
-    if (wx.day && wx.cl < 80 && wx.k === 'clear') {
+    if (wx.day && !wx.ph && wx.cl < 80 && wx.k === 'clear') {
       const big = W > 700, r = big ? Math.min(34, W * .022) : 17, sx = big ? W * .82 : W - 46, sy = big ? H * .17 : 132;
       const a = Math.max(.35, 1 - wx.cl / 100), R = Math.max(W, H);
       cx.save(); cx.globalCompositeOperation = 'lighter';
@@ -1227,7 +1253,7 @@ const sky = (() => {
       cx.restore();
     }
     // nuvole
-    const spr = wx.k === 'rain' || wx.k === 'storm' ? GREY : WHITE;
+    const spr = wx.k === 'rain' || wx.k === 'storm' ? GREY : wx.ph && wx.ph !== 'twi' ? WARM : WHITE;
     clouds.forEach(c => { c.x += c.v * dt; const w = 360 * c.s; if (c.x > W + 20) { c.x = -w - rnd(0, 80); c.y = cloudY(); }
       cx.globalAlpha = c.a * (wx.day ? 1 : .6); cx.drawImage(spr, c.x, c.y - 40 * c.s, w, 240 * c.s); });
     cx.globalAlpha = 1;
