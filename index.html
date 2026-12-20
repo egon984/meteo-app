@@ -888,13 +888,13 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     }, 160);
   }
   sc.addEventListener('touchend', end); sc.addEventListener('touchcancel', end);
-  // frecce centrate in altezza sulla parte visibile dell'elenco dei giorni
+  // frecce sempre alla stessa altezza: a metà di un elenco di una settimana (7 righe + «Mostra più giorni»),
+  // qualunque sia la lunghezza vera dell'elenco
   const place2 = () => {
-    const r = list.getBoundingClientRect(), v = sc.getBoundingClientRect();
-    const top = Math.max(r.top, v.top), bottom = Math.min(r.bottom, v.bottom);
-    if (bottom > top) for (const id of ['mdlPrev','mdlNext']) $(id).style.top = ((top + bottom) / 2) + 'px';
+    const top = sc.getBoundingClientRect().top + (7 * 51 + 48) / 2;
+    for (const id of ['mdlPrev','mdlNext']) $(id).style.top = top + 'px';
   };
-  new ResizeObserver(place2).observe(list); sc.addEventListener('scroll', place2, {passive:true}); addEventListener('resize', place2);
+  place2(); addEventListener('resize', place2);
   $('mdlPrev').addEventListener('click', () => step(-1));
   $('mdlNext').addEventListener('click', () => step(1));
   addEventListener('keydown', e => {
