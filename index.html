@@ -837,7 +837,7 @@ function renderMain(){
   const last = valid[valid.length-1];
   const short = valid.length && valid.length < data.days.length ? ` · previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}` : '';
   $('foot').innerHTML =
-    `Modello: ${esc(modelName(data.model))}${short}<br>Aggiornato alle ${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} · <a href="https://open-meteo.com/">Dati meteo di Open-Meteo.com</a>`;
+    `Modello: ${esc(modelName(data.model))}${short}<br><a href="https://open-meteo.com/">Dati meteo di Open-Meteo.com</a>`;
 }
 
 // «Oggi»: l'icona riguarda solo le ore che restano, e di notte usa la luna
