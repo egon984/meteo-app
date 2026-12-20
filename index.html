@@ -835,9 +835,8 @@ function renderMain(){
       <span class="mn">${Math.round(tmin)}°</span><span class="mx">${Math.round(tmax)}°</span></button>`;
   }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro toccando «Modello» qui sopra o scorrendo di lato.</div>`;
   const last = valid[valid.length-1];
-  const short = valid.length && valid.length < data.days.length ? ` · previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}` : '';
-  $('foot').innerHTML =
-    `Modello: ${esc(modelName(data.model))}${short}<br><a href="https://open-meteo.com/">Dati meteo di Open-Meteo.com</a>`;
+  const short = valid.length && valid.length < data.days.length ? `Previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}<br>` : '';
+  $('foot').innerHTML = `${short}<a href="https://open-meteo.com/">Dati meteo di Open-Meteo.com</a>`;
 }
 
 // «Oggi»: l'icona riguarda solo le ore che restano, e di notte usa la luna
