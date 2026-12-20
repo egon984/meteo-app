@@ -691,8 +691,9 @@ function smartData(r){
     // Attendibilità: ogni modello dà il suo esito del giorno (bello, nuvoloso, precipitazioni) con le sue ore;
     // = peso dei modelli d'accordo con l'esito più votato ÷ peso di tutti i modelli di Smart.
     // Un modello senza dati quel giorno, o con solo alcune ore, pesa in proporzione alle ore che ha.
+    const nowH = now.slice(0,13) + ':00';
     const from = t + 'T01:00', to = addDay(t, 1) + 'T00:00', idx = [];
-    H.time.forEach((x, j) => { if (x >= from && x <= to) idx.push(j); });
+    H.time.forEach((x, j) => { if (x >= from && x <= to && (i > 0 || x > nowH)) idx.push(j); });
     const tally = {}; let total = 0;
     SMART.forEach((mm, k) => {
       total += w[k];
@@ -733,13 +734,23 @@ function renderMain(){
   const cut = !moreDays && valid.length > 7;
   $('days').innerHTML = (cut ? valid.slice(0, 7) : valid).map(d => {
     const idx = data.days.indexOf(d);
-    const wet = d.rain != null && d.rain >= .1;
+    // Oggi: pioggia, minima e massima solo delle ore restanti (dalla prossima ora a mezzanotte)
+    let rain = d.rain, tmin = d.tmin, tmax = d.tmax;
+    if (idx === 0) {
+      const now = (data.current.time || '').slice(0,13) + ':00', rest = dayHours(d.date).filter(h => h.time > now);
+      if (rest.length) {
+        rain = rest.reduce((a, h) => a + (h.rain || 0), 0);
+        const ts = rest.map(h => h.t).filter(x => x != null);
+        if (ts.length) { tmin = Math.min(...ts); tmax = Math.max(...ts); }
+      }
+    }
+    const wet = rain != null && rain >= .1;
     return `<button data-day="${idx}">
       ${data.model === 'smart' ? `<span class="rel${d.rel!=null && d.rel<60 ? ' low':''}">${d.rel==null ? '' : d.rel+'%'}</span>` : ''}
       ${idx === 0 ? todayIcon(d) : icon(dayCode(d), 1)}
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
-      <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
-      <span class="mn">${Math.round(d.tmin)}°</span><span class="mx">${Math.round(d.tmax)}°</span></button>`;
+      <span>${wet ? tube(rain, 30, 13, 38) : ''}</span>
+      <span class="mn">${Math.round(tmin)}°</span><span class="mx">${Math.round(tmax)}°</span></button>`;
   }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro toccando «Modello» qui sopra o scorrendo di lato.</div>`;
   const last = valid[valid.length-1];
   const short = valid.length && valid.length < data.days.length ? ` · previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}` : '';
