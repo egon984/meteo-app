@@ -1281,7 +1281,9 @@ const sky = (() => {
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   function set(h){
-    const w = classify(force ? FORCED[force] || null : h);
+    // anteprima di notte: ?sfondo=pioggia-notte (vale per ogni tipo)
+    const fb = force && force.replace(/-notte$/, ''), ff = fb && FORCED[fb] ? (fb !== force ? {...FORCED[fb], day:0, phase:null} : FORCED[fb]) : null;
+    const w = classify(force ? ff : h);
     const k = w && JSON.stringify(w);
     if (k !== kind) { kind = k; wx = w; if (wx) build(); }
     apply();
