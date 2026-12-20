@@ -29,6 +29,7 @@ if (matchMedia('(pointer: coarse)').matches) {
 @media (min-width:860px){:root{--dur:290ms}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);touch-action:manipulation}
+html{transition:background-color .3s linear}
 body{font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
@@ -1306,11 +1307,24 @@ const sky = (() => {
     mx.globalCompositeOperation = 'lighter'; mx.globalAlpha = 1 - a; mx.drawImage(layer, 0, 0);
     mx.restore();
   }
+  // Chrome per iPhone non disegna gli elementi fissi nella striscia in basso che compare quando nasconde la barra:
+  // lì si vede solo il colore di fondo della pagina, che quindi segue il colore del bordo inferiore dello sfondo
+  let edgeT = 0;
+  function edge(now){
+    if (now - edgeT < 300) return; edgeT = now;
+    try {
+      const y = Math.max(0, Math.min(cv.height, Math.round(Math.min(H, innerHeight) * dpr)) - 2), d = mx.getImageData(0, y, cv.width, 1).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      // il canvas sta sopra il fondo #124487: colore visto = pixel × alfa + fondo × (1 − alfa)
+      for (let i = 0; i < d.length; i += 4 * 8) { const a = d[i+3] / 255; r += d[i] * a + 18 * (1 - a); g += d[i+1] * a + 68 * (1 - a); b += d[i+2] * a + 135 * (1 - a); n++; }
+      document.documentElement.style.backgroundColor = `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})`;
+    } catch {}
+  }
   function loop(now){
     raf = 0;
     if (!wx || !on() || document.hidden) return;
     if (document.body.classList.contains('sub')) { setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 500); return; }
-    frame(now);
+    frame(now); edge(now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
@@ -1334,6 +1348,7 @@ const sky = (() => {
   function apply(){
     const vis = on() && !!wx;
     document.body.classList.toggle('anim', vis);
+    if (!vis) document.documentElement.style.backgroundColor = '';
     if (vis) { if (!W) resize(); start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
   }
