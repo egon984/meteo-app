@@ -59,7 +59,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #sky{position:fixed;left:0;top:0;width:100%;height:calc(100% + env(safe-area-inset-top, 0px));height:calc(100lvh + env(safe-area-inset-top, 0px));z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
 body.anim #sky{opacity:1}
 #main{transition:background-color .9s ease}
-body.anim #main{background-color:transparent}
+body.anim #main,body.anim #detail{background-color:transparent}
+body.anim #main.over,body.anim #detail.over{box-shadow:none}
 .sw{flex:none;width:51px;height:31px;border-radius:16px;background:#3a4c6e;position:relative;transition:background .2s}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s var(--ease)}
 .sw.on{background:#34c759}.sw.on::after{transform:translateX(20px)}
@@ -932,6 +933,9 @@ const stack = ['main'];
 let anim = null;
 function slide(fromId, toId, fwd){
   document.body.classList.toggle('sub', toId !== 'main');
+  // schermate con lo sfondo animato dietro: principale e dettaglio orario
+  const SKY = ['main', 'detail'], skyBoth = document.body.classList.contains('anim') && SKY.includes(fromId) && SKY.includes(toId);
+  document.body.classList.toggle('skyscr', SKY.includes(toId));
   if (anim) anim();
   const a = $(fromId), b = $(toId);
   const top = fwd ? b : a, under = fwd ? a : b;
@@ -939,8 +943,10 @@ function slide(fromId, toId, fwd){
   const dur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--dur')) || 410;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const opt = {duration: reduce ? 0 : dur, easing:'cubic-bezier(.32,.45,.25,1)'};
-  const t1 = top.animate(fwd ? [{transform:'translateX(100%)'},{transform:'none'}] : [{transform:'none'},{transform:'translateX(100%)'}], opt);
-  under.animate(fwd ? [{transform:'none',filter:'none'},{transform:'translateX(-28%)',filter:'brightness(.92)'}] : [{transform:'translateX(-28%)',filter:'brightness(.92)'},{transform:'none',filter:'none'}], opt);
+  // con lo sfondo animato le due schermate sono trasparenti: oltre a scorrere, sfumano (niente testi sovrapposti)
+  const o1 = skyBoth ? (fwd ? [0, 1] : [1, 0]) : [1, 1], o2 = skyBoth ? (fwd ? [1, 0] : [0, 1]) : [1, 1];
+  const t1 = top.animate(fwd ? [{transform:'translateX(100%)',opacity:o1[0]},{transform:'none',opacity:o1[1]}] : [{transform:'none',opacity:o1[0]},{transform:'translateX(100%)',opacity:o1[1]}], opt);
+  under.animate(fwd ? [{transform:'none',filter:'none',opacity:o2[0]},{transform:'translateX(-28%)',filter:'brightness(.92)',opacity:o2[1]}] : [{transform:'translateX(-28%)',filter:'brightness(.92)',opacity:o2[0]},{transform:'none',filter:'none',opacity:o2[1]}], opt);
   const done = () => { anim = null; a.classList.remove('on','leaving','over'); b.classList.remove('over'); a.getAnimations().forEach(x=>x.cancel()); b.getAnimations().forEach(x=>x.cancel()); };
   anim = done; t1.onfinish = () => anim === done && done();
 }
@@ -1313,7 +1319,7 @@ const sky = (() => {
   function loop(now){
     raf = 0;
     if (!wx || !on() || document.hidden) return;
-    if (document.body.classList.contains('sub')) { setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 500); return; }
+    if (document.body.classList.contains('sub') && !document.body.classList.contains('skyscr')) { setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 500); return; }
     frame(now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
