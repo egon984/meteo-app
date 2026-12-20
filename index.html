@@ -609,7 +609,9 @@ async function load(p, model){
   const [m, a] = await Promise.all([main, aq]);
   const d = model === 'smart' ? smartData(m) : singleData(m, model);
   const aqi = {};
-  if (a?.hourly) a.hourly.time.forEach((t, i) => aqi[t] = a.hourly.european_aqi[i]);
+  // qualità dell'aria: dato secondario, se manca o è incompleto le previsioni si mostrano lo stesso
+  const aqT = a?.hourly?.time, aqV = a?.hourly?.european_aqi;
+  if (Array.isArray(aqT) && Array.isArray(aqV)) aqT.forEach((t, i) => aqi[t] = aqV[i] ?? null);
   d.hours.forEach(h => h.aqi = aqi[h.time] ?? null);
   d.place = p; d.model = model; d.fetched = Date.now();
   return d;
@@ -647,9 +649,10 @@ function smartCode(codes, w){
   return +e.sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
 }
 // ---------- Icona di un insieme di ore, dalle quantità vere dei modelli ----------
-// Nuvolosità: media della copertura % → okta (ottavi di cielo) → categorie dei bollettini aeronautici
-// (0 okta sereno · 1–2 poco nuvoloso · 3–4 parzialmente nuvoloso · 5–8 nuvoloso/coperto).
-const oktaCode = pct => { const o = Math.round(pct / 12.5); return o === 0 ? 0 : o <= 2 ? 1 : o <= 4 ? 2 : 3; };
+// Nuvolosità → codice con le stesse fasce che Open-Meteo usa per i codici orari (verificate sui dati reali):
+// < 20 % sereno · 20–49 % poco nuvoloso · 50–79 % parzialmente nuvoloso · ≥ 80 % coperto.
+// Così l'icona del giorno e quelle delle ore usano la stessa regola.
+const oktaCode = pct => pct < 20 ? 0 : pct < 50 ? 1 : pct < 80 ? 2 : 3;
 const isPrecip = c => c != null && c >= 51;
 // tipo di precipitazione: il codice del modello più frequente nelle ore con almeno 0,1 mm (a parità il più severo)
 function precipType(hours){
@@ -670,7 +673,7 @@ function precipFromAmounts(hours){
 const hourCode = h => h.code != null ? h.code : (h.rain || 0) >= .1 ? precipFromAmounts([h]) : h.cloud != null ? oktaCode(h.cloud) : null;
 // Precipitazioni: totale ≥ 1 mm (soglia del «giorno piovoso») → tipo indicato dal modello; altrimenti nuvolosità media.
 // pioggia di un insieme di ore: somma delle sole ore che il dettaglio mostra (almeno 0,1 mm; sotto è «assenti»)
-const hoursRain = hours => hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0);
+const hoursRain = hours => Math.round(hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0) * 10) / 10;
 function hoursCode(hours){
   if (!hours.length) return null;
   const tot = hoursRain(hours);
@@ -811,7 +814,7 @@ function renderDetail(i){
     return sep + `<div class="row">
       <span class="h">${hr===0 ? 24 : hr}</span>${icon(h.code, h.day)}
       <span class="t">${num(h.t)}°</span>
-      ${h.rain == null ? '<span class="p none" title="Il modello non fornisce le precipitazioni">–</span>' : rain >= .1 ? `<span class="p">${tube(rain, 5, 11, 32)}${mm(rain)} mm</span>` : '<span class="p none">- assenti -</span>'}
+      ${h.rain == null ? '<span class="p none" title="Il modello non fornisce le precipitazioni">–</span>' : rain >= .1 ? `<span class="p">${tube(rain, 5, 11, 32)}${mm(rain)} mm</span>` : rain > 0 ? '<span class="p none">&lt; 0,1 mm</span>' : '<span class="p none">- assenti -</span>'}
       <span class="aq"><i style="background:${aqColor(h.aqi)}"></i>Aria</span>
       <span class="w">${h.ws==null ? '–' : Math.round(h.ws)}/${h.wg==null ? '–' : Math.round(h.wg)}<br>${h.wd==null ? '' : dirName(h.wd)}</span>
       <span class="arr"><svg width="14" height="14" viewBox="0 0 24 24" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M12 2 20 21 12 16.5 4 21Z" fill="#fff"/></svg></span></div>`;
