@@ -621,7 +621,7 @@ async function getJSON(url){
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
   try {
     const r = await fetch(url, {signal:ac.signal});
-    if (!r.ok) { const e = new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200)); e.status = r.status; throw e; }
+    if (!r.ok) { const txt = await r.text(); const e = new Error('HTTP '+r.status+' '+txt.slice(0,200)); e.status = r.status; try { e.reason = JSON.parse(txt).reason || ''; } catch { e.reason = ''; } throw e; }
     return await r.json();
   }
   finally { clearTimeout(t); }
@@ -928,7 +928,14 @@ async function doRefresh(){
     // 400 = Open-Meteo rifiuta la richiesta: il modello non ha dati per questo punto (es. ICON 2I fuori dall'Europa)
     if (e.status === 400) { if (data && data.model === mdl && key(data.place) === key(p)) data = null;
       m.textContent = `Il modello «${modelName(mdl)}» non ha dati per questa località. Scegline un altro toccando «Modello» o scorrendo di lato.`; }
-    else m.textContent = cached ? 'Senza connessione: mostro le ultime previsioni scaricate.' : 'Non riesco a scaricare le previsioni. Riprova più tardi.';
+    else {
+      // motivo vero dell'errore: limiti di Open-Meteo, server non raggiungibile, connessione assente
+      const why = e.status === 429 ? (/daily|day/i.test(e.reason || '') ? 'Open-Meteo: superato il limite di richieste di oggi. Riprova domani.' : /hour/i.test(e.reason || '') ? 'Open-Meteo: superato il limite di richieste di quest\'ora. Riprova più tardi.' : 'Open-Meteo: troppe richieste in poco tempo. Riprova tra qualche minuto.')
+        : e.status >= 500 ? 'Open-Meteo non risponde in questo momento (errore ' + e.status + ').'
+        : e.status ? 'Open-Meteo ha risposto con un errore (' + e.status + (e.reason ? ': ' + e.reason : '') + ').'
+        : navigator.onLine === false ? 'Senza connessione.' : 'Non riesco a raggiungere Open-Meteo.';
+      m.textContent = why + (cached ? ' Mostro le ultime previsioni scaricate.' : ' Riprova più tardi.');
+    }
   }
   renderMain();
 }
