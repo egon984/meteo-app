@@ -1293,14 +1293,22 @@ const sky = (() => {
   function frame(now){
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     const p = fadeT ? (now - fadeT) / 1100 : 1;
-    if (p >= 1 || !old) { fadeT = 0; old = null; cx = mx; draw(now, dt); return; }
+    if (p >= 1 || !old) { fadeT = 0; old = null; cx = mx; draw(now, dt); topFade(); return; }
     const a = 1 - p * p * (3 - 2 * p), cur = grab();
     put(old); cx = ox; draw(now, dt); old = grab(); put(cur);
     cx = lx; draw(now, dt); cx = mx;
     mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, cv.width, cv.height);
     mx.globalAlpha = a; mx.drawImage(oldL, 0, 0);
     mx.globalCompositeOperation = 'lighter'; mx.globalAlpha = 1 - a; mx.drawImage(layer, 0, 0);
-    mx.restore();
+    mx.restore(); topFade();
+  }
+  // App sulla Home in verticale: la fascia con orario e batteria la colora iOS con il blu dell'app.
+  // Lo sfondo sfuma verso l'alto fino a sparire, così al bordo resta lo stesso blu e non si vede il taglio.
+  function topFade(){
+    if (!standalone || innerHeight <= innerWidth) return;
+    const h = Math.min(170, H * .2), g = mx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.35, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    mx.save(); mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = g; mx.fillRect(0, 0, W, h); mx.restore();
   }
   function loop(now){
     raf = 0;
