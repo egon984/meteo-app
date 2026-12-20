@@ -115,10 +115,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #mdl b{font-weight:600;color:#fff}
 .st{color:#ffd21f;margin-left:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
-#days button{display:grid;grid-template-columns:44px 40px 1fr 22px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 6px;border-bottom:1px solid var(--line);text-align:left}
+#days button{display:grid;grid-template-columns:40px 1fr 22px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
-#days .rel{font-size:11px;letter-spacing:.2px;justify-self:center;padding-bottom:1px}
-#days .rel.low{border-bottom:3px solid #ffd21f;border-radius:1px}
 #days .wx{width:36px;height:36px}
 #days .day{font-size:19px;padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
 #days .day i{width:5px;height:8px;flex:none}
@@ -286,7 +284,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <p id="ver">Versione –</p>
     <p><a href="https://github.com/egon984/meteo-app">Codice sorgente</a></p>
     <p><a href="https://open-meteo.com/">Dati meteo di Open-Meteo.com</a> (CC BY 4.0)</p>
-    <p class="note">La percentuale accanto a ogni giorno è l'affidabilità: quanto concordano tra loro i principali modelli su temperatura e pioggia. Sotto il 60% è sottolineata in giallo.</p>
   </div></div>
 </section>
 
@@ -344,7 +341,7 @@ const API = 'https://api.open-meteo.com/v1/forecast';
 const AQ_API = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
 
-// Modelli che entrano nella media «Smart» e nel calcolo dell'affidabilità
+// Modelli che entrano nella media «Smart»
 // Modelli di intelligenza artificiale: si possono scegliere e sono nello swipe, ma non entrano nella media «Smart»
 const AI = ['ecmwf_aifs025_single','ncep_aigfs025','dwd_aicon_global_native'];
 const SMART = ['ecmwf_ifs','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
@@ -582,7 +579,7 @@ async function getJSON(url){
   try { const r = await fetch(url, {signal:ac.signal}); if (!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200)); return await r.json(); }
   finally { clearTimeout(t); }
 }
-const HOURLY = 'temperature_2m,weather_code,precipitation,snowfall,cloud_cover,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day';
+const HOURLY = 'temperature_2m,weather_code,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day';
 const DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum';
 const CURRENT = 'temperature_2m,weather_code,is_day';
 function url(p, models){
@@ -594,12 +591,11 @@ function url(p, models){
 const val = (obj, v, m, single) => obj?.[v+'_'+m] ?? (single ? obj?.[v] : undefined);
 
 async function load(p, model){
-  const ens = getJSON(url(p, SMART.join(','))).catch(e => (console.warn(e), null));
+  const ens = model === 'smart' ? getJSON(url(p, SMART.join(','))) : null;
   const aq = getJSON(`${AQ_API}?latitude=${p.lat}&longitude=${p.lon}&timezone=auto&forecast_days=7&hourly=european_aqi`).catch(() => null);
-  const main = model === 'smart' ? ens.then(r => { if (!r) throw new Error('nessuna risposta'); return r; }) : getJSON(url(p, model));
-  const [m, e, a] = await Promise.all([main, ens, aq]);
+  const main = model === 'smart' ? ens : getJSON(url(p, model));
+  const [m, a] = await Promise.all([main, aq]);
   const d = model === 'smart' ? smartData(m) : singleData(m, model);
-  d.days.forEach((day, i) => day.rel = e ? reliability(e, i) : null);
   const aqi = {};
   if (a?.hourly) a.hourly.time.forEach((t, i) => aqi[t] = a.hourly.european_aqi[i]);
   d.hours.forEach(h => h.aqi = aqi[h.time] ?? null);
@@ -629,20 +625,13 @@ function vecDir(ds, ss, ws){
   ds.forEach((d,i) => { if (d==null) return; const w = (ss[i] ?? 1) * (ws ? ws[i] : 1); x += Math.sin(d*Math.PI/180)*(w||.1); y += Math.cos(d*Math.PI/180)*(w||.1); n++; });
   return n ? (Math.atan2(x,y)*180/Math.PI+360)%360 : null;
 }
-function smartCode(codes, rain, snow, cloud, t, w){
-  const c = codes.filter(x => x!=null);
-  if (!c.length && rain==null) return null;
-  const share = f => { let a=0, n=0; codes.forEach((x,i) => { if (x==null) return; const k = w ? w[i] : 1; n += k; if (f(x)) a += k; }); return n ? a/n : 0; };
-  if (rain!=null && rain >= .1){
-    if (share(x => x>=95) >= .34) return 95;
-    if ((snow ?? 0) >= .1 || (t!=null && t <= .5)) return rain < 1 ? 71 : rain < 3 ? 73 : 75;
-    if (share(x => x>=80 && x<=82) >= .5) return rain < 2 ? 80 : rain < 6 ? 81 : 82;
-    return rain < .3 ? 51 : rain < 2.5 ? 61 : rain < 7.6 ? 63 : 65;
-  }
-  if (share(x => x===45||x===48) >= .5) return 45;
-  if (cloud!=null) return cloud < 15 ? 0 : cloud < 45 ? 1 : cloud < 75 ? 2 : 3;
-  const mode = {}; c.forEach(x => { const k = Math.min(x,3); mode[k]=(mode[k]||0)+1; });
-  return +Object.entries(mode).sort((a,b)=>b[1]-a[1])[0][0];
+// Smart: per il tipo di tempo non si può fare una media dei codici, quindi vince il codice dei modelli
+// che, sommati, hanno il peso più alto (gli stessi pesi della media); a parità il più severo
+function smartCode(codes, w){
+  const tot = {};
+  codes.forEach((x, i) => { if (x != null) tot[x] = (tot[x] || 0) + (w ? w[i] : 1); });
+  const e = Object.entries(tot); if (!e.length) return null;
+  return +e.sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
 }
 function smartData(r){
   const H = r.hourly, D = r.daily, C = r.current;
@@ -651,66 +640,20 @@ function smartData(r){
   const now = C.time || H.time[0];
   const hours = H.time.map((t, i) => {
     const w = W(leadH(t, now)), m = v => wmean(all(H,v,i), w);
-    const rain = m('precipitation'), snow = m('snowfall'), cl = m('cloud_cover'), te = m('temperature_2m');
+    const rain = m('precipitation'), te = m('temperature_2m');
     const ws = all(H,'wind_speed_10m',i);
     const di = SMART.map(m => val(H,'is_day',m)?.[i]).find(x => x!=null) ?? isDay?.[i] ?? 1;
     return {time:t, t:te, rain, ws:wmean(ws, w), wg:m('wind_gusts_10m'), wd:vecDir(all(H,'wind_direction_10m',i), ws, w),
-      day:di, cloud:cl, code:smartCode(all(H,'weather_code',i), rain, snow, cl, te, w), n:all(H,'temperature_2m',i).filter(x=>x!=null).length};
+      day:di, code:smartCode(all(H,'weather_code',i), w), n:all(H,'temperature_2m',i).filter(x=>x!=null).length};
   });
   const days = D.time.map((t, i) => {
-    const dh = hours.filter(h => h.time.startsWith(t) && h.n);
-    const daytime = dh.filter(h => +h.time.slice(11,13) >= 7 && +h.time.slice(11,13) <= 19);
     const w = W(Math.max(0, leadH(t+'T12:00', now))), m = v => wmean(all(D,v,i), w);
-    const sum = m('precipitation_sum');
-    const wet = dh.filter(h => (h.rain ?? 0) >= .1).length;
-    const cl = mean(daytime.map(h => h.cloud));
-    let code = null;
-    if (dh.length || sum != null){
-      if (dh.some(h => h.code >= 95)) code = 95;
-      else if (sum != null && sum >= .5){
-        const cold = dh.filter(h => h.code >= 71 && h.code <= 77).length >= wet/2 && wet;
-        code = cold ? (sum < 3 ? 71 : sum < 8 ? 73 : 75) : (wet <= 6 && (cl ?? 100) < 70) ? 80 : sum < 5 ? 61 : sum < 15 ? 63 : 65;
-      } else code = cl == null ? smartCode(all(D,'weather_code',i), 0, 0, null, null, w) : cl < 15 ? 0 : cl < 45 ? 1 : cl < 75 ? 2 : 3;
-    }
-    return {date:t, code, tmin:m('temperature_2m_min'), tmax:m('temperature_2m_max'), rain:sum};
+    return {date:t, code:smartCode(all(D,'weather_code',i), w), tmin:m('temperature_2m_min'), tmax:m('temperature_2m_max'), rain:m('precipitation_sum')};
   });
   const h = nearestHour(hours, now);
   let ct = wmean(SMART.map(m => val(C,'temperature_2m',m)), W(0));
   if (ct == null) ct = h?.t;
   return {current:{time:now, t:ct, code:h?.code ?? null, day:h?.day ?? 1}, hours, days};
-}
-
-// Affidabilità: accordo tra i modelli su temperatura massima e pioggia del giorno
-function reliability(r, i){
-  const D = r.daily;
-  const tx = SMART.map(m => val(D,'temperature_2m_max',m)?.[i]).filter(x => x!=null);
-  const pr = SMART.map(m => val(D,'precipitation_sum',m)?.[i]).filter(x => x!=null);
-  if (tx.length < 3) return null;
-  const mu = mean(tx), sd = Math.sqrt(mean(tx.map(x => (x-mu)**2)));
-  const wet = pr.filter(x => x >= 1).length / (pr.length || 1);
-  const agree = Math.max(wet, 1-wet);
-  const prm = mean(pr) ?? 0, prsd = pr.length ? Math.sqrt(mean(pr.map(x => (x-prm)**2))) : 0;
-  const amount = prm >= 1 ? Math.min(1, prsd/(prm+2)) : 0;
-  return Math.round(Math.max(25, Math.min(98, 100 - 7*sd - 70*(1-agree) - 12*amount - 1.2*i)));
-}
-
-// ---------- Dati di esempio (quando la rete non risponde e non c'è niente in memoria) ----------
-function demo(){
-  const D0 = '2026-12-19';
-  const days = [[80,7,12,14.2,90],[2,8,14,.8,88],[0,6,13,0,90],[61,6,11,1.6,58],[2,8,15,0,49],[0,6,14,0,86],[0,5,15,0,84]]
-    .map(([code,tmin,tmax,rain,rel],i) => ({date:addDay(D0,i), code, tmin, tmax, rain, rel}));
-  const today = {11:[2,9.3,0,10,17,247],12:[2,10.7,0,12,17,225],13:[3,11.5,0,10,15,225],14:[3,11.2,0,7,15,247],15:[3,11.2,0,8,14,270],16:[3,11.3,0,8,13,270],
-    17:[61,11.1,1.3,8,14,270],18:[61,11,1.4,9,14,247],19:[61,10.8,2.7,9,18,180],20:[61,11.3,3.2,10,24,180],21:[61,11.7,3.6,14,31,202],22:[61,12,4.3,16,33,225],23:[61,12,3.3,16,32,225]};
-  const hours = [];
-  for (let i=0;i<7;i++) for (let h=0;h<24;h++){
-    const day = days[i], tm = (day.tmin+day.tmax)/2 + (day.tmax-day.tmin)/2*Math.sin((h-9)/24*2*Math.PI);
-    const rec = i===0 && today[h] ? today[h] : i===1 && h<=2 ? [95,11.7,3.2,14,26,225] : null;
-    const rain = rec ? rec[2] : day.rain > 0 && h>=14 && h<=18 ? +(day.rain/5).toFixed(1) : 0;
-    hours.push({time:`${day.date}T${String(h).padStart(2,'0')}:00`, t:rec ? rec[1] : +tm.toFixed(1),
-      code: rec ? rec[0] : rain ? 61 : day.code===80 ? 2 : day.code, day: h>=8 && h<=16 ? 1 : 0, rain,
-      ws: rec ? rec[3] : 6 + (h%5), wg: rec ? rec[4] : 13 + (h%7), wd: rec ? rec[5] : 200 + h*4, aqi: 12 + (h%4)});
-  }
-  return {place:DEFAULT_PLACE, model:'best_match', fetched:Date.now(), demo:true, current:{time:D0+'T10:30', t:8.9, code:1, day:1}, hours, days};
 }
 
 // ---------- Disegno ----------
@@ -728,14 +671,13 @@ function renderMain(){
   $('nowT').textContent = c.t == null ? '–' : num(c.t) + '°';
   $('desc').textContent = DESC(tc);
   $('mdlName').innerHTML = mdlLabel();
-  $('upd').innerHTML = data.demo ? '' : `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
+  $('upd').innerHTML = `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
   const valid = data.days.filter(d => d.tmax != null);
   const cut = !moreDays && valid.length > 7;
   $('days').innerHTML = (cut ? valid.slice(0, 7) : valid).map(d => {
     const idx = data.days.indexOf(d);
     const wet = d.rain != null && d.rain >= .1;
     return `<button data-day="${idx}">
-      <span class="rel${d.rel!=null && d.rel<60 ? ' low':''}">${d.rel==null ? '' : d.rel+'%'}</span>
       ${idx === 0 ? todayIcon(d) : icon(d.code, 1)}
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
       <span>${wet ? tube(d.rain, 30, 13, 38) : ''}</span>
@@ -743,46 +685,21 @@ function renderMain(){
   }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro toccando «Modello» qui sopra o scorrendo di lato.</div>`;
   const last = valid[valid.length-1];
   const short = valid.length && valid.length < data.days.length ? ` · previsioni fino a ${esc(dayLabel(last.date).toLowerCase())}` : '';
-  $('foot').innerHTML = (data.demo ? 'Dati di esempio: la rete non risponde<br>' : '') +
+  $('foot').innerHTML =
     `Modello: ${esc(modelName(data.model))}${short}<br>Aggiornato alle ${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} · <a href="https://open-meteo.com/">Dati meteo di Open-Meteo.com</a>`;
 }
 
 // «Oggi»: l'icona riguarda solo le ore che restano, e di notte usa la luna
 // Tempo di oggi da adesso in poi: usato per l'icona di «Oggi» e per quella in alto, accanto alla temperatura
+// Oggi e icona in alto: le ore restanti di oggi (dalla prossima ora fino a mezzanotte, le stesse del dettaglio).
+// Tra i codici che il modello dà a quelle ore si prende il più severo: è la stessa regola con cui
+// Open-Meteo calcola il codice del giorno (weather_code giornaliero = il più severo della giornata).
 function todayCode(){
   const c = data.current, d = data.days[0];
   if (!d) return c.code;
-  // le stesse ore del dettaglio orario: dalla prossima ora fino a mezzanotte (il dato delle «10:00» è la pioggia caduta tra le 9 e le 10, già passata)
   const now = (c.time || '').slice(0,13) + ':00', end = addDay(d.date, 1) + 'T00:00';
-  const rest = data.hours.filter(h => h.time > now && h.time <= end && h.code != null);
-  if (!rest.length) return c.code ?? d.code;
-  // precipitazioni: si usano i codici delle ore (gli stessi delle icone del dettaglio), non una soglia sui millimetri
-  const kind = x => x >= 95 ? 't' : ((x >= 71 && x <= 77) || x === 85 || x === 86) ? 's' : x >= 80 ? 'sh' : x >= 61 ? 'r' : x >= 51 ? 'd' : null;
-  const wet = rest.filter(h => kind(h.code));
-  let code;
-  if (wet.some(h => kind(h.code) === 't')) code = 95;
-  else if (wet.length) {
-    // il tipo che dura più ore; a parità vince il più «forte» (neve, pioggia, rovesci, pioggerella)
-    const order = ['s', 'r', 'sh', 'd'], cnt = {};
-    wet.forEach(h => cnt[kind(h.code)] = (cnt[kind(h.code)] || 0) + 1);
-    const k = order.reduce((best, x) => (cnt[x] || 0) > (cnt[best] || 0) ? x : best, order.find(x => cnt[x]));
-    // dentro quel tipo, il codice più frequente (a parità il più intenso)
-    const cc = {}; wet.filter(h => kind(h.code) === k).forEach(h => cc[h.code] = (cc[h.code] || 0) + 1);
-    code = +Object.entries(cc).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
-  }
-  else {
-    // nuvole e nebbia: si guardano solo le ore della stessa parte della giornata di adesso
-    // (di giorno le ore di luce, dopo il tramonto quelle di notte), altrimenti il sereno notturno
-    // «vince» su un pomeriggio nuvoloso
-    const same = rest.filter(h => (h.day ? 1 : 0) === (c.day ? 1 : 0)), pool = same.length ? same : rest;
-    const pc = pool.map(h => h.code);
-    if (pc.filter(x => x === 45 || x === 48).length > pool.length / 2) code = 45;
-    else {
-      const n = [0,0,0,0]; pc.forEach(x => n[Math.min(x, 3)]++);
-      const max = Math.max(...n); code = n.lastIndexOf(max);   // a parità, il caso più nuvoloso
-    }
-  }
-  return code;
+  const codes = data.hours.filter(h => h.time > now && h.time <= end && h.code != null).map(h => h.code);
+  return codes.length ? Math.max(...codes) : c.code;
 }
 // di notte (dopo il tramonto) sole → luna
 function todayIcon(){ return icon(todayCode(), data.current.day); }
@@ -860,8 +777,8 @@ async function doRefresh(){
   } catch (e) {
     console.warn(e);
     if (my !== busy) return;
-    if (!data || key(data.place) !== key(p) || data.model !== mdl) data = cached || (key(p)===key(DEFAULT_PLACE) ? demo() : null);
-    const m = $('msg'); m.style.display = data?.demo ? 'none' : 'block';
+    if (!data || key(data.place) !== key(p) || data.model !== mdl) data = cached || null;
+    const m = $('msg'); m.style.display = 'block';
     m.textContent = cached ? 'Senza connessione: mostro le ultime previsioni scaricate.' : 'Non riesco a scaricare le previsioni. Riprova più tardi.';
   }
   renderMain();
@@ -995,7 +912,7 @@ scrim.addEventListener('click', e => {
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (scrim2.classList.contains('on')) closeFavs(); else if (scrim.classList.contains('on')) closePop(); else if (stack.length > 1) doBack(); } });
 // Aggiornamento automatico ogni 10 minuti (solo con l'app aperta e visibile; al ritorno se sono passati)
 const EVERY = 10*60000;
-const stale = () => !data || data.demo || Date.now() - data.fetched >= EVERY;
+const stale = () => !data || Date.now() - data.fetched >= EVERY;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && stale()) refresh(); });
 setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 
