@@ -793,7 +793,13 @@ function renderMain(){
   setHeart();
   $('mdlName').innerHTML = mdlLabel();
   // nessun dato per questo modello e località: niente resti del modello o della località di prima
-  if (!data) { $('nowIcon').innerHTML = ''; $('nowT').textContent = '–'; $('desc').textContent = ''; $('days').innerHTML = ''; sky.set(null); return; }
+  if (!data) {
+    $('nowIcon').innerHTML = ''; $('nowT').textContent = '–'; $('desc').textContent = ''; $('days').innerHTML = ''; $('upd').innerHTML = ''; $('foot').innerHTML = '';
+    // senza previsioni per questo modello (limite di Open-Meteo, nessuna rete, modello che non copre la zona):
+    // lo sfondo resta quello di prima; all'apertura usa le ultime previsioni salvate per questa località con un altro modello
+    if (!sky.shown()) { const alt = altData(); if (alt) { const keep = data; data = alt; try { sky.set(skyNow()); } finally { data = keep; } } }
+    return;
+  }
   sky.set(skyNow());
   const c = data.current;
   const tc = todayCode();
@@ -934,7 +940,7 @@ async function doRefresh(){
         : e.status >= 500 ? 'Open-Meteo non risponde in questo momento (errore ' + e.status + ').'
         : e.status ? 'Open-Meteo ha risposto con un errore (' + e.status + (e.reason ? ': ' + e.reason : '') + ').'
         : navigator.onLine === false ? 'Senza connessione.' : 'Non riesco a raggiungere Open-Meteo.';
-      m.textContent = why + (cached ? ' Mostro le ultime previsioni scaricate.' : ' Riprova più tardi.');
+      m.textContent = why + (cached ? ' Mostro le ultime previsioni scaricate.' : /Riprova/.test(why) ? '' : ' Riprova più tardi.');
     }
   }
   renderMain();
@@ -1161,6 +1167,14 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 
 // ---------- Sfondo animato ----------
 // il tempo dell'ora in corso (la prima ora del dettaglio di oggi), con i dati del modello scelto
+// ultime previsioni salvate per la località attuale con un modello qualsiasi (solo per lo sfondo)
+function altData(){
+  let best = null;
+  try { const pre = 'meteo.data.' + key(place) + '.';
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k.startsWith(pre)) continue;
+      const d = JSON.parse(localStorage.getItem(k)); if (d?.hours?.length && (!best || d.fetched > best.fetched)) best = d; } } catch {}
+  return best;
+}
 function skyNow(){
   // lo sfondo mostra lo stesso tempo dell'icona in alto (resto della giornata) e lo stesso giorno/notte di adesso;
   // tramonto/alba/crepuscolo quando l'ora di adesso e quella vicina sono una di giorno e una di notte (dato del modello)
@@ -1392,7 +1406,7 @@ const sky = (() => {
   addEventListener('resize', () => { if (W) resize(); start(); });
   document.addEventListener('visibilitychange', start);
   reduce.addEventListener?.('change', start);
-  return {set, apply, start};
+  return {set, apply, start, shown: () => !!wx};
 })();
 $('animBtn').addEventListener('click', () => { store.set('anim', !store.get('anim', false)); sky.apply(); });
 
