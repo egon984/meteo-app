@@ -1178,7 +1178,8 @@ const sky = (() => {
     else if (c >= 51 || (c == null && r >= .1)) { k = 'rain'; n = c >= 51 && c <= 57 ? .25 : c === 65 || c === 82 ? 1 : c === 63 || c === 81 ? .65 : .4; }
     else if (c === 45 || c === 48) k = 'fog';
     if (k !== 'clear' && k !== 'fog') cl = Math.max(cl, 85);
-    return {k, n, cl, day: h.day === 0 || h.day === false ? 0 : 1, ph: h.phase || null};
+    // nuvolosità a gradini di 10: piccole differenze tra dati salvati e dati nuovi non devono rifare lo sfondo
+    return {k, n, cl: Math.round(cl / 10) * 10, day: h.day === 0 || h.day === false ? 0 : 1, ph: h.phase || null};
   }
   function build(){
     const area = W * H / 360000; // circa uno schermo di telefono = 1
@@ -1194,7 +1195,10 @@ const sky = (() => {
     nextFlash = performance.now() + rnd(4000, 9000);
   }
   function resize(){
+    // sul telefono le barre del browser cambiano un po' l'altezza mentre si scorre: in quel caso lo sfondo non si rifà
+    const w0 = W, h0 = H;
     dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
+    if (w0 && W === w0 && Math.abs(H - h0) < h0 * .2) { cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0)); return; }
     cv.width = layer.width = oldL.width = Math.round(W * dpr); cv.height = layer.height = oldL.height = Math.round(H * dpr); [mx, lx, ox].forEach(c => c.setTransform(dpr,0,0,dpr,0,0));
     if (wx) build();
   }
@@ -1306,9 +1310,13 @@ const sky = (() => {
     const w = classify(force ? ff : h);
     const k = w && JSON.stringify(w);
     if (k !== kind) {
-      // dissolvenza: l'ultimo fotogramma dello sfondo di prima sfuma sopra quello nuovo (cambio di modello, di località, di ora)
-      // dissolvenza incrociata: lo sfondo di prima continua ad animarsi mentre sfuma (cambio di modello, di località, di ora)
-      if (wx && w && W && document.body.classList.contains('anim') && !reduce.matches) { old = grab(); fadeT = performance.now(); }
+      // dissolvenza incrociata: lo sfondo di prima continua ad animarsi mentre sfuma (cambio di modello, di località, di ora).
+      // Se ne arriva un altro mentre la dissolvenza è in corso, la scena in uscita resta quella di prima e continua a sfumare
+      // da dove era arrivata (niente salti); cambia solo quella in entrata.
+      if (wx && w && W && document.body.classList.contains('anim') && !reduce.matches) {
+        const midway = old && fadeT && performance.now() - fadeT < 1100;
+        if (!midway) { old = grab(); fadeT = performance.now(); }
+      }
       kind = k; wx = w; if (wx) build();
     }
     apply();
