@@ -656,13 +656,15 @@ const oktaCode = pct => pct < 20 ? 0 : pct < 50 ? 1 : pct < 80 ? 2 : 3;
 const isPrecip = c => c != null && c >= 51;
 // tipo di precipitazione: il codice del modello più frequente nelle ore con almeno 0,1 mm (a parità il più severo)
 function precipType(hours){
-  return topCode(hours.filter(h => (h.rain || 0) >= .1 && isPrecip(h.code)));
+  return topCode(hours.filter(h => (h.rain || 0) >= .1 && isPrecip(h.code)), true);
 }
-// il codice presente in più ore; a parità, quello con più millimetri nelle sue ore (dato del modello); poi il meno intenso
-function topCode(hours){
+// byMm: il codice delle ore che portano più millimetri (dato del modello), a parità quello presente in più ore;
+// altrimenti il codice presente in più ore, a parità quello con più millimetri; poi il meno intenso
+function topCode(hours, byMm){
   const n = {}, mm = {};
   hours.forEach(h => { n[h.code] = (n[h.code] || 0) + 1; mm[h.code] = (mm[h.code] || 0) + (h.rain || 0); });
-  const e = Object.keys(n); return e.length ? +e.sort((a, b) => n[b] - n[a] || mm[b] - mm[a] || a - b)[0] : null;
+  const e = Object.keys(n);
+  return e.length ? +e.sort((a, b) => byMm ? (mm[b] - mm[a] || n[b] - n[a] || a - b) : (n[b] - n[a] || mm[b] - mm[a] || a - b))[0] : null;
 }
 // Quando il modello dà i millimetri ma non il codice (es. ECMWF AIFS, a passi di 6 ore):
 // neve se la neve (snowfall in cm, 0,7 cm per mm d'acqua come in Open-Meteo) è almeno metà della precipitazione,
