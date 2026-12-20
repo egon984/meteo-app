@@ -717,7 +717,7 @@ function smartData(r){
   const days = D.time.map((t, i) => {
     const w = W(Math.max(0, leadH(t+'T12:00', now))), m = v => wmean(all(D,v,i), w);
     // Attendibilità: ogni modello dà il suo esito del giorno (bello, nuvoloso, precipitazioni) con le sue ore;
-    // = peso dei modelli d'accordo con l'esito più votato ÷ peso di tutti i modelli di Smart.
+    // = peso dei modelli d'accordo con l'esito più votato ÷ peso dei modelli di Smart che hanno dati quel giorno.
     // Un modello senza dati quel giorno, o con solo alcune ore, pesa in proporzione alle ore che ha.
     const nowH = now.slice(0,13) + ':00';
     const from = t + 'T01:00', to = addDay(t, 1) + 'T00:00', idx = [];
@@ -725,12 +725,13 @@ function smartData(r){
     const tally = {}; let total = 0;
     SMART.forEach((mm, k) => {
       if (!covers[k]) return;    // modello che non copre questa località: non conta né a favore né contro
-      total += w[k];
       const hrs = idx.map(j => ({code:val(H,'weather_code',mm)?.[j], rain:val(H,'precipitation',mm)?.[j], snow:val(H,'snowfall',mm)?.[j], cloud:val(H,'cloud_cover',mm)?.[j], day:hours[j]?.day}))
         .filter(h => h.code != null || h.rain != null);
       if (!hrs.length) return;
       const g = groupOf(hoursCode(hrs)); if (!g) return;
-      tally[g] = (tally[g] || 0) + w[k] * hrs.length / (idx.length || 24);
+      // conta solo chi ha dati quel giorno (un modello che arriva solo fino a ieri non è un voto contrario)
+      const share = w[k] * hrs.length / (idx.length || 24);
+      tally[g] = (tally[g] || 0) + share; total += share;
     });
     const best = Math.max(0, ...Object.values(tally));
     const rel = total && best ? Math.round(100 * best / total) : null;
