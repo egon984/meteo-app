@@ -221,7 +221,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <div class="ttl"><b>Modello</b></div>
   </div>
   <div class="scroll"><div class="panel list" id="modelList"></div>
-    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima all'elenco e lo scorrimento di lato lo propone per primo, dopo il predefinito. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, AROME, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
+    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima all'elenco e lo scorrimento di lato lo propone per primo, dopo il predefinito. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
   </div>
 </section>
 
@@ -348,10 +348,10 @@ const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
 // Modelli di intelligenza artificiale: si possono scegliere e sono nello swipe, ma non entrano nella media «Smart»
 const AI = ['ecmwf_aifs025_single','ncep_aigfs025'];
 const SMART = ['ecmwf_ifs','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
-  'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteofrance_arome_france_hd','meteoswiss_icon_ch2'];
+  'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteoswiss_icon_ch2'];
 // Peso di ogni modello nella media «Smart», secondo quante ore mancano (lead):
 // nei primi giorni contano di più i modelli locali ad alta risoluzione, poi ECMWF e AIFS.
-const LOCAL = ['italia_meteo_arpae_icon_2i','meteofrance_arome_france_hd','meteoswiss_icon_ch2'];
+const LOCAL = ['italia_meteo_arpae_icon_2i','meteoswiss_icon_ch2'];
 function weight(m, lead){
   if (LOCAL.includes(m)) return lead <= 48 ? 3 : lead <= 72 ? 2 : 1;
   switch (m){
@@ -374,7 +374,7 @@ const MODELS = [
   ['ECMWF', [['ecmwf_ifs','ECMWF IFS HRES 9 km'],['ecmwf_ifs025','ECMWF IFS 0,25°']]],
   ['DWD (Germania)', [['dwd_icon_seamless','ICON Seamless'],['dwd_icon_global','ICON Global'],['dwd_icon_eu','ICON EU','Europa, 5 giorni'],['dwd_icon_d2','ICON D2','Europa centrale, 2 giorni']]],
   ['ItaliaMeteo', [['italia_meteo_arpae_icon_2i','ARPAE ICON 2I','Italia, 3 giorni']]],
-  ['Météo-France', [['meteofrance_seamless','Météo-France Seamless'],['meteofrance_arpege_europe','ARPEGE Europe'],['meteofrance_arome_france_hd','AROME France HD','Francia e dintorni, 2 giorni']]],
+  ['Météo-France', [['meteofrance_seamless','Météo-France Seamless'],['meteofrance_arpege_europe','ARPEGE Europe']]],
   ['MeteoSwiss', [['meteoswiss_icon_seamless','ICON Seamless'],['meteoswiss_icon_ch1','ICON CH1','Alpi, 1 km'],['meteoswiss_icon_ch2','ICON CH2','Alpi, 2 km']]],
   ['UK Met Office', [['ukmo_seamless','UK Met Office Seamless'],['ukmo_global_deterministic_10km','Global 10 km']]],
   ['NOAA (USA)', [['ncep_gfs_seamless','GFS Seamless'],['ncep_gfs_global','GFS Global']]],
