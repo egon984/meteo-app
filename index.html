@@ -1200,7 +1200,7 @@ const sky = (() => {
     tramonto:{code:1,cloud:30,day:1,phase:'dusk'}, crepuscolo:{code:1,cloud:30,day:0,phase:'twi'}, alba:{code:1,cloud:30,day:1,phase:'dawn'},
     'tramonto-coperto':{code:3,cloud:95,day:1,phase:'dusk'}, 'tramonto-pioggia':{code:61,rain:1,cloud:100,day:1,phase:'dusk'}};
   let old = null, fadeT = 0, W = 0, H = 0, dpr = 1, wx = null, kind = '', parts = [], clouds = [], stars = [], flash = 0, nextFlash = 0, raf = 0, last = 0, t0 = performance.now();
-  const on = () => !!force || store.get('anim', false);
+  const on = () => !!force || store.get('anim', true);
   // nuvola morbida pre-disegnata (bianca o grigia)
   const sprite = col => { const c = document.createElement('canvas'); c.width = 360; c.height = 240; const g = c.getContext('2d'); g.translate(20, 40); // margine: nessun cerchio tocca il bordo
     [[90,100,60],[160,80,75],[230,100,58],[130,115,50],[200,118,52]].forEach(([x,y,r]) => {
@@ -1414,7 +1414,7 @@ const sky = (() => {
   reduce.addEventListener?.('change', start);
   return {set, apply, start, shown: () => !!wx};
 })();
-$('animBtn').addEventListener('click', () => { store.set('anim', !store.get('anim', false)); sky.apply(); });
+$('animBtn').addEventListener('click', () => { store.set('anim', !store.get('anim', true)); sky.apply(); });
 
 // ---------- Diagnosi dell'altezza dello schermo (solo con ?diag nell'indirizzo) ----------
 // si accende anche nell'app installata: tre tocchi su «Versione» in Informazioni (e tre per spegnerla)
@@ -1509,7 +1509,7 @@ const sync = (() => {
   // solo le voci cambiate davvero su questo dispositivo hanno una data: le altre valgono 0 e quindi vince Dropbox
   const times = () => { const t = store.get('prefsTimes', {}); return Object.fromEntries(SYNCED.map(k => [k, t[k] || 0])); };
   const local = () => ({app:'meteo', updated:store.get('prefsUpdated', 0), times:times(),
-    favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', false)});
+    favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', true)});
   function apply(j, only){
     const ids = MODELS.flatMap(([, l]) => l.map(m => m[0]));
     const okPlace = x => x && typeof x.name === 'string' && Number.isFinite(+x.lat) && Number.isFinite(+x.lon);
@@ -1667,7 +1667,7 @@ const sync = (() => {
 {
   const msg = (t, err) => { const m = $('prefMsg'); m.textContent = t; m.classList.toggle('err', !!err); m.style.display = 'block'; };
   const pack = () => ({app:'meteo', version:1, exported:new Date().toISOString(),
-    place:store.get('place', DEFAULT_PLACE), favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', false)});
+    place:store.get('place', DEFAULT_PLACE), favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', true)});
   $('prefExport').addEventListener('click', async () => {
     const d = new Date(), name = `meteo-preferenze-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
     const file = new File([JSON.stringify(pack(), null, 2)], name, {type:'application/json'});
