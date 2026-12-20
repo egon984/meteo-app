@@ -1381,6 +1381,15 @@ if (new URLSearchParams(location.search).has('diag') || store.get('diag', false)
   show(); addEventListener('resize', show); visualViewport?.addEventListener('resize', show); setInterval(show, 1000);
 }
 
+// ---------- Computer: la rotella scorre la lista anche col puntatore fuori dalla colonna centrale ----------
+addEventListener('wheel', e => {
+  if (e.ctrlKey || document.querySelector('.scrim.on')) return;
+  const sc = document.getElementById(stack[stack.length-1])?.querySelector('.scroll');
+  if (!sc || sc.contains(e.target)) return;      // dentro la lista scorre già da sola
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? sc.clientHeight : 1;
+  sc.scrollBy({top: e.deltaY * k, left: 0});
+}, {passive:true});
+
 // ---------- Preferenze: tema delle icone ----------
 function renderThemes(){
   const cur = theme;
