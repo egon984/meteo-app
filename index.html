@@ -669,9 +669,11 @@ function precipFromAmounts(hours){
 // codice di un'ora senza codice del modello: dalle sue quantità
 const hourCode = h => h.code != null ? h.code : (h.rain || 0) >= .1 ? precipFromAmounts([h]) : h.cloud != null ? oktaCode(h.cloud) : null;
 // Precipitazioni: totale ≥ 1 mm (soglia del «giorno piovoso») → tipo indicato dal modello; altrimenti nuvolosità media.
+// pioggia di un insieme di ore: somma delle sole ore che il dettaglio mostra (almeno 0,1 mm; sotto è «assenti»)
+const hoursRain = hours => hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0);
 function hoursCode(hours){
   if (!hours.length) return null;
-  const tot = hours.reduce((a, h) => a + (h.rain || 0), 0);
+  const tot = hoursRain(hours);
   if (tot >= 1) return precipType(hours) ?? precipFromAmounts(hours);
   const cl = hours.map(h => h.cloud).filter(x => x != null);
   return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
@@ -745,10 +747,13 @@ function renderMain(){
     const idx = data.days.indexOf(d);
     // Oggi: pioggia, minima e massima solo delle ore restanti (dalla prossima ora a mezzanotte)
     let rain = d.rain, tmin = d.tmin, tmax = d.tmax;
+    // pioggia del giorno = le ore del dettaglio (dall'1 alle 24) che mostrano pioggia; per Oggi solo quelle restanti
+    const dh = dayHours(d.date).filter(h => h.rain != null);
+    if (dh.length && idx > 0) rain = hoursRain(dh);
     if (idx === 0) {
       const now = (data.current.time || '').slice(0,13) + ':00', rest = dayHours(d.date).filter(h => h.time > now);
       if (rest.length) {
-        rain = rest.reduce((a, h) => a + (h.rain || 0), 0);
+        rain = hoursRain(rest);
         const ts = rest.map(h => h.t).filter(x => x != null);
         if (ts.length) { tmin = Math.min(...ts); tmax = Math.max(...ts); }
       }
