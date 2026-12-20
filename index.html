@@ -231,6 +231,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #prefs .hd2{padding:16px 16px 8px;font-size:13px;font-weight:700;color:#9fb0cf}
 #prefs .hd2:first-child{padding-top:4px}
 #themeList .act{justify-content:space-between}
+#syncBox .sst{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-size:15px}
+#syncBox .dot{width:10px;height:10px;border-radius:50%;background:#6c7a93;flex:none}
+#syncBox .dot.on{background:#43d17f}#syncBox .dot.err{background:#e5484d}
+#syncBox .code{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#syncBox .code input{flex:1;height:44px;border-radius:12px;border:1px solid var(--btn-line);background:#0b1730;color:#fff;font-size:16px;padding:0 12px}
+#syncBox .code button{height:44px;padding:0 16px;border-radius:12px;background:#2f6fd6;font-weight:600}
+#syncBox .note{padding:10px 16px 14px;font-size:13px;color:#a9b8d4}
 #themeList .pv{display:flex;gap:4px}
 #themeList .pv .wx{width:34px;height:34px}
 #themeList .ck{color:#7fb0ff;font-size:20px;font-weight:700;width:22px;text-align:center}
@@ -246,6 +253,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
   <div class="scroll">
     <div class="hd2">Icone del meteo</div>
     <div class="panel" id="themeList"></div>
+    <div class="hd2">Sincronizzazione</div>
+    <div class="panel" id="syncBox"></div>
     <div class="hd2">Copia delle preferenze</div>
     <div class="panel">
       <button class="act" id="prefExport"><span>Esporta le preferenze<small>Salva un file con località preferite, modello predefinito, modelli con la stellina e icone scelte</small></span></button>
@@ -378,9 +387,15 @@ const MODELS = [
 const modelName = id => { for (const [,l] of MODELS) for (const m of l) if (m[0]===id) return m[1]; return id; };
 
 // ---------- Archivio locale ----------
+// Preferenze sincronizzate tra i dispositivi (la località aperta resta di ciascun dispositivo)
+const SYNCED = ['favs', 'model', 'stars', 'theme'];
+let onPrefsChange = () => {}, applyingRemote = false;
 const store = {
   get(k, d){ try { const v = localStorage.getItem('meteo.'+k); return v==null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v){ try { localStorage.setItem('meteo.'+k, JSON.stringify(v)); } catch {} },
+  set(k, v){
+    try { localStorage.setItem('meteo.'+k, JSON.stringify(v)); } catch {}
+    if (SYNCED.includes(k) && !applyingRemote) { try { localStorage.setItem('meteo.prefsUpdated', JSON.stringify(Date.now())); } catch {} onPrefsChange(); }
+  },
 };
 let place = store.get('place', DEFAULT_PLACE);
 let favs = store.get('favs', [DEFAULT_PLACE]);
@@ -855,7 +870,7 @@ let pushed = 0, ignorePop = 0;
 function go(id){
   const cur = stack[stack.length-1]; if (cur === id) return;
   if (id==='models') renderModels();
-  if (id==='prefs') { $('prefMsg').style.display = 'none'; renderThemes(); }
+  if (id==='prefs') { $('prefMsg').style.display = 'none'; renderThemes(); sync.render(); }
   if (id==='search') { $('q').value=''; renderResults([]); try { $('q').focus({preventScroll:true}); } catch {} }
   stack.push(id); slide(cur, id, true);
   try { history.pushState({s:id}, ''); pushed++; } catch {}
@@ -1056,6 +1071,156 @@ $('themeList').addEventListener('click', e => {
   const b = e.target.closest('[data-theme]'); if (!b) return;
   theme = b.dataset.theme; store.set('theme', theme); renderThemes(); renderMain();
 });
+
+// ---------- Sincronizzazione delle preferenze con Dropbox ----------
+// App «Meteo» su dropbox.com/developers (App folder): il file è Apps/Meteo/preferenze.json.
+// Sul dispositivo resta solo il refresh token (meteo.dbx), mai negli export né nei file sincronizzati.
+const DBX_KEY = '';
+const DBX_REDIRECT = 'https://egon984.github.io/meteo-app/';
+const DBX_FILE = '/preferenze.json';
+const sync = (() => {
+  let access = null, accessExp = 0, timer = null, status = '', busySync = false, pending = null;
+  const conn = () => store.get('dbx', null);
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  async function pkce(){
+    const v = b64url(crypto.getRandomValues(new Uint8Array(48)));
+    const c = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+    return {v, c};
+  }
+  async function tokenReq(body){
+    const r = await fetch('https://api.dropboxapi.com/oauth2/token', {method:'POST', body:new URLSearchParams({client_id:DBX_KEY, ...body})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error_description || j.error || 'HTTP ' + r.status);
+    return j;
+  }
+  async function token(){
+    if (access && Date.now() < accessExp) return access;
+    const c = conn(); if (!c) throw new Error('non collegato');
+    const j = await tokenReq({grant_type:'refresh_token', refresh_token:c.refresh});
+    access = j.access_token; accessExp = Date.now() + (j.expires_in - 120) * 1000;
+    return access;
+  }
+  async function api(url, opt = {}, retry = true){
+    const r = await fetch(url, {...opt, headers:{...(opt.headers||{}), Authorization:'Bearer ' + await token()}});
+    if (r.status === 401 && retry) { access = null; return api(url, opt, false); }
+    return r;
+  }
+  const argHdr = o => JSON.stringify(o).replace(/[\u007f-\uffff]/g, ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4,'0'));
+  async function download(){
+    const r = await api('https://content.dropboxapi.com/2/files/download', {method:'POST', headers:{'Dropbox-API-Arg':argHdr({path:DBX_FILE})}});
+    if (r.status === 409) return null;            // file non ancora creato
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return JSON.parse(await r.text());
+  }
+  async function upload(obj){
+    const r = await api('https://content.dropboxapi.com/2/files/upload', {method:'POST',
+      headers:{'Dropbox-API-Arg':argHdr({path:DBX_FILE, mode:'overwrite', mute:true}), 'Content-Type':'application/octet-stream'},
+      body:JSON.stringify(obj, null, 2)});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  }
+  const local = () => ({app:'meteo', updated:store.get('prefsUpdated', 0),
+    favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon')});
+  function apply(j){
+    const ids = MODELS.flatMap(([, l]) => l.map(m => m[0]));
+    const okPlace = x => x && typeof x.name === 'string' && Number.isFinite(+x.lat) && Number.isFinite(+x.lon);
+    applyingRemote = true;
+    try {
+      if (Array.isArray(j.favs)) { favs = j.favs.filter(okPlace).map(x => ({name:String(x.name), sub:String(x.sub ?? ''), lat:+x.lat, lon:+x.lon})); store.set('favs', favs); }
+      if (Array.isArray(j.stars)) store.set('stars', j.stars.filter(x => ids.includes(x)));
+      if (THEMES.some(t => t[0] === j.theme)) { theme = j.theme; store.set('theme', theme); }
+      if (ids.includes(j.model)) {
+        const oldPref = store.get('model', 'best_match');
+        store.set('model', j.model);
+        if (model === oldPref && model !== j.model) { model = j.model; data = store.get('data.'+key(place)+'.'+model, null) || data; refresh(true); }
+      }
+      store.set('prefsUpdated', j.updated);
+    } finally { applyingRemote = false; }
+    renderMain(); if (stack[stack.length-1] === 'prefs') renderThemes();
+    if (stack[stack.length-1] === 'models') renderModels();
+  }
+  // vince la versione modificata più di recente
+  async function run(){
+    if (!conn() || !DBX_KEY) return;
+    if (busySync) { pending = true; return; }
+    busySync = true; setStatus('Sincronizzazione…');
+    try {
+      const remote = await download(), mine = local();
+      if (remote && (remote.updated || 0) > (mine.updated || 0)) apply(remote);
+      else if (!remote || (mine.updated || 0) > (remote.updated || 0)) { if (!mine.updated) { mine.updated = Date.now(); store.set('prefsUpdated', mine.updated); } await upload(mine); }
+      store.set('lastSync', Date.now()); setStatus('');
+    } catch (e) { console.warn(e); setStatus('Errore: ' + e.message, true); }
+    finally { busySync = false; if (pending) { pending = false; setTimeout(run, 500); } }
+  }
+  function soon(){ clearTimeout(timer); timer = setTimeout(run, 1500); }
+  function setStatus(t, err){ status = err ? t : t; statusErr = !!err; if (stack[stack.length-1] === 'prefs') render(); }
+  let statusErr = false, waitingCode = null;
+  async function connect(){
+    const {v, c} = await pkce(), st = b64url(crypto.getRandomValues(new Uint8Array(12)));
+    const q = {client_id:DBX_KEY, response_type:'code', code_challenge:c, code_challenge_method:'S256', token_access_type:'offline'};
+    if (standalone()) {
+      // dall'icona della Home il ritorno non arriva all'app: Dropbox mostra un codice da incollare
+      waitingCode = v; render();
+      window.open('https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams(q), '_blank');
+    } else {
+      sessionStorage.setItem('meteo.pkce', JSON.stringify({v, st}));
+      location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({...q, state:st, redirect_uri:DBX_REDIRECT});
+    }
+  }
+  async function finish(code, verifier, redirect){
+    const j = await tokenReq({code, grant_type:'authorization_code', code_verifier:verifier, ...(redirect ? {redirect_uri:DBX_REDIRECT} : {})});
+    access = j.access_token; accessExp = Date.now() + (j.expires_in - 120) * 1000;
+    let email = '';
+    try { const r = await api('https://api.dropboxapi.com/2/users/get_current_account', {method:'POST'}); email = (await r.json()).email || ''; } catch {}
+    store.set('dbx', {refresh:j.refresh_token, account:j.account_id, email});
+    waitingCode = null; render(); run();
+  }
+  async function disconnect(){
+    try { await api('https://api.dropboxapi.com/2/auth/token/revoke', {method:'POST'}); } catch {}
+    try { localStorage.removeItem('meteo.dbx'); } catch {}
+    access = null; render();
+  }
+  function render(){
+    const box = $('syncBox'); if (!box) return;
+    if (!DBX_KEY) { box.innerHTML = '<div class="note">La sincronizzazione con Dropbox sarà disponibile a breve.</div>'; return; }
+    const c = conn(), last = store.get('lastSync', 0);
+    if (c) {
+      box.innerHTML = `<div class="sst"><span class="dot ${statusErr ? 'err' : 'on'}"></span><span>Collegato a Dropbox${c.email ? ' (' + esc(c.email) + ')' : ''}<br><small style="color:#a9b8d4">${esc(status || (last ? 'Ultima sincronizzazione: ' + new Date(last).toLocaleString('it-IT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : ''))}</small></span></div>
+        <button class="act" data-sync="now">Sincronizza ora</button><button class="act" data-sync="off">Scollega Dropbox</button>`;
+    } else if (waitingCode) {
+      box.innerHTML = `<div class="note">Approva l'accesso nella pagina di Dropbox, copia il codice che ti mostra e incollalo qui.</div>
+        <div class="code"><input id="dbxCode" placeholder="Codice di Dropbox" autocomplete="off" autocapitalize="off"><button data-sync="code">Collega</button></div>
+        <button class="act" data-sync="cancel">Annulla</button>`;
+    } else {
+      box.innerHTML = `<button class="act" data-sync="on"><span>Collega Dropbox<small>Località preferite, modello predefinito, stelline e icone uguali su tutti i dispositivi</small></span></button>`;
+    }
+  }
+  $('syncBox').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sync]'); if (!b) return;
+    const a = b.dataset.sync;
+    try {
+      if (a === 'on') await connect();
+      else if (a === 'off') await disconnect();
+      else if (a === 'now') run();
+      else if (a === 'cancel') { waitingCode = null; render(); }
+      else if (a === 'code') { const code = $('dbxCode').value.trim(); if (code) await finish(code, waitingCode, false); }
+    } catch (err) { setStatus('Errore: ' + err.message, true); if (!conn()) { const m = $('prefMsg'); m.textContent = 'Collegamento non riuscito: ' + err.message; m.classList.add('err'); m.style.display = 'block'; } }
+  });
+  // ritorno da Dropbox nel browser (?code=…&state=…)
+  (async () => {
+    const u = new URL(location.href), code = u.searchParams.get('code'), st = u.searchParams.get('state');
+    if (!code) return;
+    history.replaceState(history.state, '', u.pathname);
+    let saved = null; try { saved = JSON.parse(sessionStorage.getItem('meteo.pkce')); sessionStorage.removeItem('meteo.pkce'); } catch {}
+    if (!saved || saved.st !== st) return;
+    try { await finish(code, saved.v, true); } catch (e) { console.warn(e); }
+  })();
+  onPrefsChange = soon;
+  addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+  setInterval(() => { if (!document.hidden) run(); }, 5 * 60000);
+  run();
+  return {render, run};
+})();
 
 // ---------- Preferenze: esporta e importa ----------
 {
