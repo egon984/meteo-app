@@ -756,15 +756,20 @@ function todayCode(){
   const now = (c.time || '').slice(0,13) + ':00', end = addDay(d.date, 1) + 'T00:00';
   const rest = data.hours.filter(h => h.time > now && h.time <= end && h.code != null);
   if (!rest.length) return c.code ?? d.code;
-  // conta solo la pioggia che il dettaglio mostra (almeno 0,1 mm in un'ora), non i decimali sparsi
-  const codes = rest.map(h => h.code), rain = rest.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0);
+  // precipitazioni: si usano i codici delle ore (gli stessi delle icone del dettaglio), non una soglia sui millimetri
+  const kind = x => x >= 95 ? 't' : ((x >= 71 && x <= 77) || x === 85 || x === 86) ? 's' : x >= 80 ? 'sh' : x >= 61 ? 'r' : x >= 51 ? 'd' : null;
+  const wet = rest.filter(h => kind(h.code));
   let code;
-  if (codes.some(x => x >= 95)) code = 95;
-  else if (rain >= .5) {
-    const snow = codes.filter(x => (x >= 71 && x <= 77) || x === 85 || x === 86).length;
-    const wet = rest.filter(h => (h.rain || 0) >= .1).length;
-    code = snow > wet / 2 ? (rain < 3 ? 71 : 73) : codes.some(x => x >= 80 && x <= 82) ? 80 : rain < 5 ? 61 : rain < 15 ? 63 : 65;
-  } else if (rain >= .1) code = 51;
+  if (wet.some(h => kind(h.code) === 't')) code = 95;
+  else if (wet.length) {
+    // il tipo che dura più ore; a parità vince il più «forte» (neve, pioggia, rovesci, pioggerella)
+    const order = ['s', 'r', 'sh', 'd'], cnt = {};
+    wet.forEach(h => cnt[kind(h.code)] = (cnt[kind(h.code)] || 0) + 1);
+    const k = order.reduce((best, x) => (cnt[x] || 0) > (cnt[best] || 0) ? x : best, order.find(x => cnt[x]));
+    // dentro quel tipo, il codice più frequente (a parità il più intenso)
+    const cc = {}; wet.filter(h => kind(h.code) === k).forEach(h => cc[h.code] = (cc[h.code] || 0) + 1);
+    code = +Object.entries(cc).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+  }
   else {
     // nuvole e nebbia: si guardano solo le ore della stessa parte della giornata di adesso
     // (di giorno le ore di luce, dopo il tramonto quelle di notte), altrimenti il sereno notturno
