@@ -59,8 +59,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
 #sky{position:fixed;left:0;top:0;width:100%;height:calc(100% + env(safe-area-inset-top, 0px));height:calc(100lvh + env(safe-area-inset-top, 0px));z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
 body.anim #sky{opacity:1}
 #main{transition:background-color .9s ease}
-body.anim #main,body.anim #detail{background-color:transparent}
-body.anim #main.over,body.anim #detail.over{box-shadow:none}
+body.anim #main,body.anim #detail,body.anim #prefs{background-color:transparent}
+body.anim #main.over,body.anim #detail.over,body.anim #prefs.over{box-shadow:none}
+body.anim #prefs .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .sw{flex:none;width:51px;height:31px;border-radius:16px;background:#3a4c6e;position:relative;transition:background .2s}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s var(--ease)}
 .sw.on{background:#34c759}.sw.on::after{transform:translateX(20px)}
@@ -933,8 +934,8 @@ const stack = ['main'];
 let anim = null;
 function slide(fromId, toId, fwd){
   document.body.classList.toggle('sub', toId !== 'main');
-  // schermate con lo sfondo animato dietro: principale e dettaglio orario
-  const SKY = ['main', 'detail'], skyBoth = document.body.classList.contains('anim') && SKY.includes(fromId) && SKY.includes(toId);
+  // schermate con lo sfondo animato dietro: principale, dettaglio orario e preferenze
+  const SKY = ['main', 'detail', 'prefs'], skyBoth = document.body.classList.contains('anim') && SKY.includes(fromId) && SKY.includes(toId);
   document.body.classList.toggle('skyscr', SKY.includes(toId));
   if (anim) anim();
   const a = $(fromId), b = $(toId);
