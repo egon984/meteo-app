@@ -1145,7 +1145,7 @@ const sky = (() => {
   let W = 0, H = 0, dpr = 1, wx = null, kind = '', parts = [], clouds = [], stars = [], flash = 0, nextFlash = 0, raf = 0, last = 0, t0 = performance.now();
   const on = () => !!force || store.get('anim', false);
   // nuvola morbida pre-disegnata (bianca o grigia)
-  const sprite = col => { const c = document.createElement('canvas'); c.width = 320; c.height = 160; const g = c.getContext('2d');
+  const sprite = col => { const c = document.createElement('canvas'); c.width = 360; c.height = 240; const g = c.getContext('2d'); g.translate(20, 40); // margine: nessun cerchio tocca il bordo
     [[90,100,60],[160,80,75],[230,100,58],[130,115,50],[200,118,52]].forEach(([x,y,r]) => {
       const rg = g.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,col+'1)'); rg.addColorStop(.6,col+'.6)'); rg.addColorStop(1,col+'0)');
       g.fillStyle = rg; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); });
@@ -1206,8 +1206,8 @@ const sky = (() => {
     }
     // nuvole
     const spr = wx.k === 'rain' || wx.k === 'storm' ? GREY : WHITE;
-    clouds.forEach(c => { c.x += c.v * dt; const w = 320 * c.s; if (c.x > W + 20) { c.x = -w - rnd(0, 80); c.y = cloudY(); }
-      cx.globalAlpha = c.a * (wx.day ? 1 : .6); cx.drawImage(spr, c.x, c.y, w, 160 * c.s); });
+    clouds.forEach(c => { c.x += c.v * dt; const w = 360 * c.s; if (c.x > W + 20) { c.x = -w - rnd(0, 80); c.y = cloudY(); }
+      cx.globalAlpha = c.a * (wx.day ? 1 : .6); cx.drawImage(spr, c.x, c.y - 40 * c.s, w, 240 * c.s); });
     cx.globalAlpha = 1;
     // nebbia: fasce che scorrono
     if (wx.k === 'fog') for (let i = 0; i < 4; i++) { const y = H * (.25 + i * .2), off = ((t * (8 + i * 3)) % W);
