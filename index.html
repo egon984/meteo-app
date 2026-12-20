@@ -678,8 +678,14 @@ function hoursCode(hours){
   if (!hours.length) return null;
   const tot = hoursRain(hours);
   if (tot >= 1) return precipType(hours) ?? precipFromAmounts(hours);
-  // nuvole: solo le ore di luce (secondo il dato is_day del modello); se non ce ne sono (es. Oggi dopo il tramonto), quelle di notte
+  // ore di luce (secondo il dato is_day del modello); se non ce ne sono (es. Oggi dopo il tramonto), quelle di notte
   const lit = hours.filter(h => h.day === 1 || h.day === true), pool = lit.length ? lit : hours;
+  // sotto 1 mm: se almeno metà di quelle ore ha un codice di precipitazione, l'icona è quella (es. pioggerella tutto il giorno con 0,02 mm l'ora)
+  const wet = pool.filter(h => isPrecip(h.code));
+  if (wet.length && wet.length * 2 >= pool.length) {
+    const cnt = {}; wet.forEach(h => cnt[h.code] = (cnt[h.code] || 0) + 1);
+    return +Object.entries(cnt).sort((x, y) => y[1] - x[1] || y[0] - x[0])[0][0];
+  }
   const cl = pool.map(h => h.cloud).filter(x => x != null);
   return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
 }
