@@ -221,7 +221,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2
     <div class="ttl"><b>Modello</b></div>
   </div>
   <div class="scroll"><div class="panel list" id="modelList"></div>
-    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima all'elenco e lo scorrimento di lato lo propone per primo, dopo il predefinito. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli fisici che coprono la località (esclusi quelli di intelligenza artificiale): nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, MeteoSwiss), più avanti ECMWF. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
+    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima all'elenco e lo scorrimento di lato lo propone per primo, dopo il predefinito. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli che coprono la località: nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, MeteoSwiss), più avanti ECMWF. I modelli di intelligenza artificiale (AIFS, AIGFS) pesano poco oggi e domani e sempre di più nei giorni successivi. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
   </div>
 </section>
 
@@ -345,10 +345,11 @@ const AQ_API = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
 
 // Modelli che entrano nella media «Smart»
-// Modelli di intelligenza artificiale: si possono scegliere e sono nello swipe, ma non entrano nella media «Smart»
+// Modelli di intelligenza artificiale: entrano in «Smart» con peso basso nei primi giorni e via via più alto
+// (sono a 25 km e a passi di 6 ore: deboli sui dettagli vicini, forti sulla situazione generale a medio termine)
 const AI = ['ecmwf_aifs025_single','ncep_aigfs025'];
 const SMART = ['ecmwf_ifs','dwd_icon_seamless','ncep_gfs_seamless','meteofrance_seamless',
-  'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteoswiss_icon_ch2'];
+  'ukmo_seamless','cmc_gem_seamless','jma_seamless','italia_meteo_arpae_icon_2i','meteoswiss_icon_ch2', ...AI];
 // Peso di ogni modello nella media «Smart», secondo quante ore mancano (lead):
 // nei primi giorni contano di più i modelli locali ad alta risoluzione, poi ECMWF e AIFS.
 const LOCAL = ['italia_meteo_arpae_icon_2i','meteoswiss_icon_ch2'];
@@ -356,8 +357,8 @@ function weight(m, lead){
   if (LOCAL.includes(m)) return lead <= 48 ? 3 : lead <= 72 ? 2 : 1;
   switch (m){
     case 'ecmwf_ifs': return lead <= 72 ? 2 : 3;
-    case 'ecmwf_aifs025_single': return lead <= 72 ? 1.2 : 2.5;
-    case 'ncep_aigfs025': return lead <= 72 ? .8 : 1.3;
+    case 'ecmwf_aifs025_single': return lead <= 24 ? .3 : lead <= 48 ? .6 : lead <= 72 ? 1 : lead <= 120 ? 2 : 3;
+    case 'ncep_aigfs025': return lead <= 24 ? .2 : lead <= 48 ? .4 : lead <= 72 ? .6 : lead <= 120 ? 1 : 1.5;
     case 'dwd_icon_seamless': return lead <= 72 ? 1.5 : 1;
     case 'meteofrance_seamless': return lead <= 72 ? 1.5 : 1;
     case 'ukmo_seamless': return 1.3;
@@ -378,7 +379,7 @@ const MODELS = [
   ['MeteoSwiss', [['meteoswiss_icon_seamless','ICON Seamless'],['meteoswiss_icon_ch1','ICON CH1','Alpi, 1 km'],['meteoswiss_icon_ch2','ICON CH2','Alpi, 2 km']]],
   ['UK Met Office', [['ukmo_seamless','UK Met Office Seamless'],['ukmo_global_deterministic_10km','Global 10 km']]],
   ['NOAA (USA)', [['ncep_gfs_seamless','GFS Seamless'],['ncep_gfs_global','GFS Global']]],
-  ['Intelligenza artificiale', [['ecmwf_aifs025_single','ECMWF AIFS','Europeo · non usato in Smart'],['ncep_aigfs025','NOAA AIGFS','Americano · non usato in Smart']]],
+  ['Intelligenza artificiale', [['ecmwf_aifs025_single','ECMWF AIFS','Europeo · in Smart, peso crescente nei giorni'],['ncep_aigfs025','NOAA AIGFS','Americano · in Smart, peso crescente nei giorni']]],
   ['Altri', [['cmc_gem_seamless','GEM Seamless (Canada)'],['jma_seamless','JMA Seamless (Giappone)'],['knmi_seamless','KNMI Seamless (Paesi Bassi)'],
     ['dmi_seamless','DMI Seamless (Danimarca)'],['metno_seamless','MET Norway Seamless'],['geosphere_seamless','GeoSphere Seamless (Austria)'],
     ['chmi_aladin_seamless','CHMI Aladin Seamless (Cechia)'],['cma_grapes_global','CMA GRAPES Global (Cina)']]],
@@ -711,7 +712,10 @@ function smartData(r){
     const rain = m('precipitation'), te = m('temperature_2m'), cloud = m('cloud_cover'), snow = m('snowfall');
     const codes = all(H,'weather_code',i);
     let code;
-    if (rain != null && rain >= .1) code = smartCode(codes.map(c => isPrecip(c) ? c : null), w) ?? precipFromAmounts([{rain, snow}]);
+    // tipo di precipitazione: votano i modelli fisici; i modelli IA (codici ricavati da passi di 6 ore, mai temporali, troppa pioggerella)
+    // votano solo se nessun modello fisico dà precipitazione in quell'ora
+    const vote = ai => smartCode(codes.map((c, k) => isPrecip(c) && AI.includes(SMART[k]) === ai ? c : null), w);
+    if (rain != null && rain >= .1) code = vote(false) ?? vote(true) ?? precipFromAmounts([{rain, snow}]);
     else code = cloud != null ? oktaCode(cloud) : smartCode(codes, w);
     const ws = all(H,'wind_speed_10m',i);
     const di = SMART.map(m => val(H,'is_day',m)?.[i]).find(x => x!=null) ?? isDay?.[i] ?? 1;
