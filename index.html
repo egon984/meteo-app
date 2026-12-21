@@ -138,15 +138,15 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #mdl b{font-weight:600;color:#fff}
 .st{color:#ffd21f;margin-left:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
-#days .tw{display:grid;grid-template-columns:16px 13px;gap:4px;align-items:center;justify-content:end}
-#days button{display:grid;grid-template-columns:46px 1fr 36px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
+#days .tw{display:grid;grid-template-columns:20px 13px;gap:4px;align-items:center;justify-content:end}
+#days button{display:grid;grid-template-columns:46px 1fr 40px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
 #days .wx{width:42px;height:42px}
 #days .day{font-size:19px;padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
 #days .day i{width:5px;height:8px;flex:none}
 #days .mn,#days .mx{font-size:19px;text-align:right}
 #days .na{opacity:.45}
-#days.withRel button{grid-template-columns:44px 46px 1fr 36px 44px 44px;padding-left:6px}
+#days.withRel button{grid-template-columns:44px 46px 1fr 40px 44px 44px;padding-left:6px}
 #days .rel{font-size:13px;letter-spacing:.2px;justify-self:center;padding-bottom:1px}
 #days .rel.low{border-bottom:3px solid #ffd21f;border-radius:1px}
 #days .more{display:block;grid-template-columns:none;text-align:center;font-size:16px;font-weight:600;color:#9cc2ff;height:48px}
@@ -484,8 +484,8 @@ function icon(code, day=1){
 }
 const wrap = g => `<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
 const T = (x, y, k, ref) => `<g transform="translate(${x} ${y}) scale(${k})"><use href="#${ref}"/></g>`;
-// posizione del sole intero quando c'è anche una nuvola (in alto a destra, così la nuvola davanti ne copre solo una parte)
-const SX = 4, SY = -4;
+// il sole con le nuvole resta intero e al centro, come da solo: la nuvola davanti ne copre una parte
+const SX = 0, SY = 0;
 function iconGlossy(code, day){
   const nd = code === 61 || code === 66 ? 1 : code === 63 ? 2 : 3;   // gocce: debole 1, moderata 2, forte 3
   const ns = code === 75 || code === 86 ? 3 : code === 73 ? 2 : 1;   // fiocchi: debole 1, moderata 2, forte 3
@@ -784,7 +784,9 @@ function isWindy(hours){
   const w = hours.map(h => h.ws).filter(v => v != null); if (!w.length) return false;
   const strong = w.filter(v => v >= 29).length; return strong > w.length - strong;
 }
-const FLAG = `<svg class="flag" width="16" height="30" viewBox="0 0 16 30" aria-label="Giornata ventosa"><path d="M2.5 3v25" stroke="#e8eef8" stroke-width="2" stroke-linecap="round"/><path d="M3.5 4c3 1.6 5.6-1 9.5.6l-1.6 3.4 2 3.3c-3.9-1.4-6.5 1.2-9.9-.4Z" fill="#ff6a4d"/></svg>`;
+// manica a vento (come negli aeroporti): palo e cono a strisce bianche e arancioni, gonfio verso destra
+const FLAG = `<svg class="flag" width="20" height="30" viewBox="0 0 20 30" aria-label="Giornata ventosa"><path d="M2.5 3v25" stroke="#e8eef8" stroke-width="2" stroke-linecap="round"/>
+<path d="M3.5 4.5 7.5 5.4v7.2l-4 .9Z" fill="#ff6a2b"/><path d="M7.5 5.4l3.6.8v5.6l-3.6.8Z" fill="#f4f6fa"/><path d="M11.1 6.2l3.4.8v4l-3.4.8Z" fill="#ff6a2b"/><path d="M14.5 7l3.2.7v2.6l-3.2.7Z" fill="#f4f6fa"/></svg>`;
 const hoursRain = hours => Math.round(hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0) * 10) / 10;
 function hoursCode(hours){
   if (!hours.length) return null;
