@@ -138,14 +138,15 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #mdl b{font-weight:600;color:#fff}
 .st{color:#ffd21f;margin-left:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
-#days button{display:grid;grid-template-columns:40px 1fr 22px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
+#days .tw{display:grid;grid-template-columns:16px 13px;gap:4px;align-items:center;justify-content:end}
+#days button{display:grid;grid-template-columns:40px 1fr 36px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
 #days .wx{width:36px;height:36px}
 #days .day{font-size:19px;padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
 #days .day i{width:5px;height:8px;flex:none}
 #days .mn,#days .mx{font-size:19px;text-align:right}
 #days .na{opacity:.45}
-#days.withRel button{grid-template-columns:44px 40px 1fr 22px 44px 44px;padding-left:6px}
+#days.withRel button{grid-template-columns:44px 40px 1fr 36px 44px 44px;padding-left:6px}
 #days .rel{font-size:13px;letter-spacing:.2px;justify-self:center;padding-bottom:1px}
 #days .rel.low{border-bottom:3px solid #ffd21f;border-radius:1px}
 #days .more{display:block;grid-template-columns:none;text-align:center;font-size:16px;font-weight:600;color:#9cc2ff;height:48px}
@@ -774,6 +775,13 @@ function prevalentRain(hours){
   if (best === 0) return 0;
   const g = groups[best].sort((x, y) => x - y); return g[Math.floor((g.length - 1) / 2)];
 }
+// giornata ventosa: le ore con vento medio da 29 km/h in su (vento teso della scala Beaufort) sono più di quelle sotto
+// (stesso criterio della provetta: conta quello che dura di più); per Oggi solo le ore restanti
+function isWindy(hours){
+  const w = hours.map(h => h.ws).filter(v => v != null); if (!w.length) return false;
+  const strong = w.filter(v => v >= 29).length; return strong > w.length - strong;
+}
+const FLAG = `<svg class="flag" width="16" height="30" viewBox="0 0 16 30" aria-label="Giornata ventosa"><path d="M2.5 3v25" stroke="#e8eef8" stroke-width="2" stroke-linecap="round"/><path d="M3.5 4c3 1.6 5.6-1 9.5.6l-1.6 3.4 2 3.3c-3.9-1.4-6.5 1.2-9.9-.4Z" fill="#ff6a4d"/></svg>`;
 const hoursRain = hours => Math.round(hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0) * 10) / 10;
 function hoursCode(hours){
   if (!hours.length) return null;
@@ -886,10 +894,11 @@ function renderMain(){
     // provetta del giorno = pioggia prevalente: la fascia oraria che dura di più (ore del dettaglio, per Oggi solo quelle restanti)
     const dh = dayHours(d.date).filter(h => h.rain != null);
     if (dh.length && idx > 0) rain = prevalentRain(dh);
+    let windy = idx > 0 && isWindy(dayHours(d.date));
     if (idx === 0) {
       const now = (data.current.time || '').slice(0,13) + ':00', rest = dayHours(d.date).filter(h => h.time > now);
       if (rest.length) {
-        rain = prevalentRain(rest);
+        rain = prevalentRain(rest); windy = isWindy(rest);
         const ts = rest.map(h => h.t).filter(x => x != null);
         if (ts.length) { tmin = Math.min(...ts); tmax = Math.max(...ts); }
       }
@@ -899,7 +908,7 @@ function renderMain(){
       ${data.model === 'smart' ? `<span class="rel${d.rel!=null && d.rel<60 ? ' low':''}">${d.rel==null ? '' : d.rel+'%'}</span>` : ''}
       ${idx === 0 ? todayIcon(d) : icon(dayCode(d), 1)}
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
-      <span>${wet ? tube(rain, 5, 13, 38) : ''}</span>
+      <span class="tw"><span>${windy ? FLAG : ''}</span><span>${wet ? tube(rain, 5, 13, 38) : ''}</span></span>
       <span class="mn">${Math.round(tmin)}°</span><span class="mx">${Math.round(tmax)}°</span></button>`;
   }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro toccando «Modello» qui sopra o scorrendo di lato.</div>`;
   const last = valid[valid.length-1];
