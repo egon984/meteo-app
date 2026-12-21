@@ -1230,7 +1230,17 @@ function skyNow(){
   const d = c.day === 0 || c.day === false ? 0 : 1, pv = i > 0 ? dd(data.hours[i-1]) : null, nx = i >= 0 ? dd(data.hours[i+1]) : null;
   // alba: l'ultima ora di notte prima del giorno (il sole sorge in quell'ora), disegnata come cielo di giorno con il sole basso
   const phase = d && nx === 0 ? 'dusk' : !d && pv === 1 ? 'twi' : !d && nx === 1 ? 'dawn' : null;
-  return {code, day: phase === 'dawn' ? 1 : d, phase};
+  // altezza del sole: frazione della giornata di luce trascorsa, dall'inizio dell'ora dell'alba alla fine dell'ora del tramonto
+  // (ore di giorno/notte del modello) → 0 all'alba, 0,5 a metà giornata, 1 al tramonto
+  let sun = null;
+  if (i >= 0) {
+    let a = i; while (a > 0 && dd(data.hours[a]) !== 0) a--;               // ultima ora di notte prima del giorno (alba)
+    let z = i; while (z < data.hours.length - 1 && dd(data.hours[z]) !== 0) z++; // prima ora di notte dopo il giorno
+    const t = x => new Date(x).getTime(), rise = t(data.hours[a].time), set = t(data.hours[z].time);
+    const nowT = t(c.time || now);
+    if (set > rise) sun = Math.round(Math.min(1, Math.max(0, (nowT - rise) / (set - rise))) * 20) / 20;
+  }
+  return {code, day: phase === 'dawn' ? 1 : d, phase, sun};
 }
 const sky = (() => {
   const cv = $('sky'), mx = cv.getContext('2d'); let cx = mx; // cx: dove si disegna (il canvas visibile, o un livello durante la dissolvenza)
@@ -1266,7 +1276,7 @@ const sky = (() => {
     else if (c === 45 || c === 48) k = 'fog';
     if (k !== 'clear' && k !== 'fog') cl = Math.max(cl, 85);
     // nuvolosità a gradini di 10: piccole differenze tra dati salvati e dati nuovi non devono rifare lo sfondo
-    return {k, n, cl: Math.round(cl / 10) * 10, day: h.day === 0 || h.day === false ? 0 : 1, ph: h.phase || null};
+    return {k, n, cl: Math.round(cl / 10) * 10, day: h.day === 0 || h.day === false ? 0 : 1, ph: h.phase || null, sun: h.sun ?? .5};
   }
   function build(){
     const area = W * H / 360000; // circa uno schermo di telefono = 1
@@ -1324,7 +1334,11 @@ const sky = (() => {
     }
     // sole realistico: disco sovraesposto, corona e alone ampio, raggi di luce tenui che ruotano piano, piccoli riflessi della lente
     if (wx.day && !wx.ph && wx.cl < 80 && wx.k === 'clear') {
-      const big = W > 700, r = big ? Math.min(34, W * .022) : 17, sx = big ? W * .82 : W - 46, sy = big ? H * .17 : 132;
+      // il sole segue l'ora: la mattina sale sul lato sinistro (dove sorge all'alba), il pomeriggio scende sul lato destro
+      // (dove tramonta); l'altezza segue la giornata di luce: bassa all'inizio e alla fine, in alto a metà giornata.
+      // Resta ai lati per non finire dietro al titolo e alla lista al centro
+      const big = W > 700, r = big ? Math.min(34, W * .022) : 17, top = big ? H * .17 : 132, low = (standalone ? H : Math.min(H, innerHeight)) - r * (big ? 3 : 2.5);
+      const f = wx.sun, sx = f < .5 ? (big ? W * .14 : 46) : (big ? W * .86 : W - 46), sy = low + (top - low) * Math.sin(Math.PI * f);
       const a = Math.max(.35, 1 - wx.cl / 100), R = Math.max(W, H);
       cx.save(); cx.globalCompositeOperation = 'lighter';
       // alone ampio che scalda il cielo
