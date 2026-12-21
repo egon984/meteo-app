@@ -781,11 +781,14 @@ function prevalentRain(hours){
   if (best === 0) return 0;
   const g = groups[best].sort((x, y) => x - y); return g[Math.floor((g.length - 1) / 2)];
 }
-// giornata ventosa: le ore con vento medio da 29 km/h in su (vento teso della scala Beaufort) sono più di quelle sotto
-// (stesso criterio della provetta: conta quello che dura di più); per Oggi solo le ore restanti
+// giornata ventosa: le ore con raffiche da 50 km/h in su (vento forte della scala Beaufort) sono più di quelle sotto
+// (stesso criterio della provetta: conta quello che dura di più); per Oggi solo le ore restanti.
+// I modelli senza raffiche (JMA, AIFS, AIGFS) usano il vento medio da 29 km/h in su
 function isWindy(hours){
-  const w = hours.map(h => h.ws).filter(v => v != null); if (!w.length) return false;
-  const strong = w.filter(v => v >= 29).length; return strong > w.length - strong;
+  const g = hours.map(h => h.wg).filter(v => v != null);
+  const w = g.length ? g : hours.map(h => h.ws).filter(v => v != null), lim = g.length ? 50 : 29;
+  if (!w.length) return false;
+  const strong = w.filter(v => v >= lim).length; return strong > w.length - strong;
 }
 // manica a vento (come negli aeroporti): palo e cono a strisce bianche e arancioni, gonfio verso destra
 const FLAG = `<svg class="flag" width="20" height="30" viewBox="0 0 20 30" aria-label="Giornata ventosa"><path d="M2.5 3v25" stroke="#e8eef8" stroke-width="2" stroke-linecap="round"/>
