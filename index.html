@@ -722,7 +722,15 @@ function precipFromAmounts(hours){
 function shownCode(h){
   const c = hourCode(h); if (h.rain == null) return c;
   if (isPrecip(c) && h.rain < .1) return h.cloud != null ? oktaCode(h.cloud) : 3;
-  if (!isPrecip(c) && h.rain >= .1) return precipFromAmounts([h]);
+  if (!isPrecip(c) && h.rain >= .1) return byMm(precipFromAmounts([h]), h.rain);
+  return byMm(c, h.rain);
+}
+// intensità della pioggia (debole / moderata / forte = 1, 2, 3 gocce) secondo i mm dell'ora, con le fasce della provetta:
+// fino a 2,2 mm debole · fino a 3,4 mm moderata · oltre forte (la provetta viola)
+function byMm(c, mm){
+  if (mm == null) return c;
+  if (c >= 61 && c <= 65) return mm < 2.2 ? 61 : mm < 3.4 ? 63 : 65;
+  if (c === 66 || c === 67) return mm < 3.4 ? 66 : 67;
   return c;
 }
 const hourCode = h => h.code != null ? h.code : (h.rain || 0) >= .1 ? precipFromAmounts([h]) : h.cloud != null ? oktaCode(h.cloud) : null;
@@ -746,7 +754,7 @@ function hoursCode(hours){
   // acqua nell'icona solo se c'è anche la provetta: la pioggia prevalente (fascia oraria che dura di più) non è l'asciutto
   const prev = prevalentRain(hours);
   if (prev != null) {
-    if (prev > 0) return precipType(hours) ?? precipFromAmounts(hours.filter(h => (h.rain || 0) >= .1));
+    if (prev > 0) return byMm(precipType(hours) ?? precipFromAmounts(hours.filter(h => (h.rain || 0) >= .1)), prev);
     const lit = hours.filter(h => h.day === 1 || h.day === true), pool = lit.length ? lit : hours;
     const cl = pool.map(h => h.cloud).filter(x => x != null);
     return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
