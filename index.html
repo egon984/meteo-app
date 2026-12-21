@@ -769,6 +769,9 @@ function shownCode(h){
 function byMm(c, mm){
   if (mm == null) return c;
   // pioggia: 1 goccia sotto 1,5 mm · 2 gocce da 1,5 a 2,5 mm · 3 gocce da 2,5 mm in su
+  // pioggerella con 1,5 mm o più: è acqua da 2 o 3 gocce, quindi si mostra come pioggia (gelata se lo era)
+  if (c >= 51 && c <= 55 && mm >= 1.5) c = 63;
+  if ((c === 56 || c === 57) && mm >= 1.5) c = 67;
   if (c >= 61 && c <= 65) return mm < 1.5 ? 61 : mm < 2.5 ? 63 : 65;
   if (c === 66 || c === 67) return mm < 2.5 ? 66 : 67;
   if (c >= 80 && c <= 82) return mm < 1.5 ? 80 : mm < 2.5 ? 81 : 82;
