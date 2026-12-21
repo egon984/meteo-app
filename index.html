@@ -142,8 +142,8 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .st{color:#ffd21f;margin-left:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 /* manica a vento animata: il cono oscilla e si gonfia nel vento, attaccato al palo */
-.flag .sock{transform-box:view-box;transform-origin:3.5px 9px;animation:sock 1.6s ease-in-out infinite}
-@keyframes sock{0%,100%{transform:rotate(0) scaleX(1)}25%{transform:rotate(-5deg) scaleX(.94)}50%{transform:rotate(2deg) scaleX(1)}75%{transform:rotate(-3deg) scaleX(.97)}}
+.flag .sock{transform-box:view-box;transform-origin:3.5px 9px;animation:sock 1.3s ease-in-out infinite}
+@keyframes sock{0%,100%{transform:rotate(-2deg) scaleX(1) scaleY(1)}20%{transform:rotate(-16deg) scaleX(.8) scaleY(.88)}45%{transform:rotate(8deg) scaleX(1.04) scaleY(1)}70%{transform:rotate(-10deg) scaleX(.86) scaleY(.92)}85%{transform:rotate(5deg) scaleX(1) scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.flag .sock{animation:none}}
 #days .tw{display:grid;grid-template-columns:20px 13px;gap:4px;align-items:center;justify-content:end}
 #days button{display:grid;grid-template-columns:46px 1fr 40px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
