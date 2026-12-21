@@ -761,9 +761,9 @@ function byMm(c, mm){
   // pioggia: 1 goccia sotto 1,5 mm · 2 gocce da 1,5 a 2,5 mm · 3 gocce da 2,5 mm in su
   if (c >= 61 && c <= 65) return mm < 1.5 ? 61 : mm < 2.5 ? 63 : 65;
   if (c === 66 || c === 67) return mm < 2.5 ? 66 : 67;
-  // neve: stesse fasce, sui mm d'acqua della precipitazione (debole / moderata / forte = 1, 2, 3 fiocchi)
-  if (c === 71 || c === 73 || c === 75) return mm < 2.2 ? 71 : mm < 3.4 ? 73 : 75;
-  if (c === 85 || c === 86) return mm < 3.4 ? 85 : 86;
+  // neve: stesse soglie della pioggia, sui mm d'acqua della precipitazione (1, 2, 3 fiocchi)
+  if (c === 71 || c === 73 || c === 75) return mm < 1.5 ? 71 : mm < 2.5 ? 73 : 75;
+  if (c === 85 || c === 86) return mm < 2.5 ? 85 : 86;
   return c;
 }
 const hourCode = h => h.code != null ? h.code : (h.rain || 0) >= .1 ? precipFromAmounts([h]) : h.cloud != null ? oktaCode(h.cloud) : null;
