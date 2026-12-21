@@ -1399,6 +1399,8 @@ const sky = (() => {
   const put = o => ({wx, clouds, parts, stars, flash, nextFlash} = o);
   function frame(now){
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    // dissolvenza in attesa (decisa con l'app nascosta o prima che il disegno ripartisse): comincia adesso, al primo fotogramma visibile
+    if (fadeT === -1) fadeT = now;
     const p = fadeT ? (now - fadeT) / 1100 : 1;
     if (p >= 1 || !old) { fadeT = 0; old = null; cx = mx; draw(now, dt); topFade(); return; }
     const a = 1 - p * p * (3 - 2 * p), cur = grab();
@@ -1438,8 +1440,10 @@ const sky = (() => {
       // Se ne arriva un altro mentre la dissolvenza è in corso, la scena in uscita resta quella di prima e continua a sfumare
       // da dove era arrivata (niente salti); cambia solo quella in entrata.
       if (wx && w && W && document.body.classList.contains('anim') && !reduce.matches) {
-        const midway = old && fadeT && performance.now() - fadeT < 1100;
-        if (!midway) { old = grab(); fadeT = performance.now(); }
+        const midway = old && fadeT && (fadeT === -1 || performance.now() - fadeT < 1100);
+        // con l'app nascosta (dati arrivati in sottofondo, o all'apertura prima che lo sfondo riparta) il disegno è fermo:
+        // la dissolvenza parte quando l'app torna visibile, invece di finire senza che nessuno la veda
+        if (!midway) { old = grab(); fadeT = document.hidden || !raf ? -1 : performance.now(); }
       }
       kind = k; wx = w; if (wx) build();
     }

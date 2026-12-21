@@ -1,5 +1,5 @@
 // Service worker: rete prima, poi cache. Incrementare il numero a ogni rilascio.
-const CACHE = 'meteo-v146';
+const CACHE = 'meteo-v147';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png'];
 
 self.addEventListener('install', e => {
