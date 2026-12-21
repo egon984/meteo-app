@@ -1499,8 +1499,8 @@ const sky = (() => {
     if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
     // sull'iPhone (app sulla Home) il colore della barra in alto si legge solo all'apertura: se lo sfondo animato
-    // ora è diverso da com'era all'apertura, un avviso dice di chiudere e riaprire l'app
-    const n = $('animNote'); if (n) { if (launchOn == null) launchOn = on(); n.hidden = !(standalone && matchMedia('(pointer: coarse)').matches && on() !== launchOn); }
+    // viene acceso dopo un'apertura a sfondo spento, un avviso dice di chiudere e riaprire l'app
+    const n = $('animNote'); if (n) { if (launchOn == null) launchOn = on(); n.hidden = !(standalone && matchMedia('(pointer: coarse)').matches && on() && !launchOn); }
   }
   let launchOn = null;
   addEventListener('resize', () => { if (W) resize(); start(); });
