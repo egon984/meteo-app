@@ -695,10 +695,19 @@ async function load(p, model){
   const aqT = a?.hourly?.time, aqV = a?.hourly?.european_aqi;
   if (Array.isArray(aqT) && Array.isArray(aqV)) aqT.forEach((t, i) => aqi[t] = aqV[i] ?? null);
   d.hours.forEach(h => h.aqi = aqi[h.time] ?? null);
-  d.place = p; d.model = model; d.fetched = Date.now();
+  d.place = p; d.model = model; d.fetched = Date.now(); d.tz = m.timezone || null; d.off = m.utc_offset_seconds ?? null;
   return d;
 }
 
+// città con un fuso orario diverso da quello del dispositivo: accanto alla descrizione, l'ora locale di adesso
+function localTime(){
+  if (!data || data.off == null || data.off === -new Date().getTimezoneOffset() * 60) return '';
+  let t;
+  try { t = new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit', timeZone:data.tz}); }
+  catch { const d = new Date(Date.now() + data.off * 1000); t = String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0'); }
+  return ' · ora locale ' + t;
+}
+setInterval(() => { if (data && document.visibilityState === 'visible' && $('desc').textContent.includes('ora locale')) $('desc').textContent = $('desc').textContent.replace(/ora locale \d\d:\d\d/, localTime().slice(3)); }, 20000);
 function singleData(r, m){
   const H = r.hourly, D = r.daily, C = r.current, single = true;
   const g = (o, v) => val(o, v, m, single);
@@ -910,7 +919,7 @@ function renderMain(){
   const tc = todayCode();
   $('nowIcon').innerHTML = icon(tc, c.day);
   $('nowT').textContent = c.t == null ? '–' : num(c.t) + '°';
-  $('desc').textContent = DESC(tc);
+  $('desc').textContent = DESC(tc) + localTime();
   $('mdlName').innerHTML = mdlLabel();
   $('upd').innerHTML = `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
   const valid = data.days.filter(d => d.tmax != null);
