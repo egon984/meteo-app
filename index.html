@@ -1319,9 +1319,9 @@ const sky = (() => {
       if (wx.ph === 'twi') { g.addColorStop(0, `rgba(255,120,60,${.40*k2})`); g.addColorStop(.25, `rgba(200,90,120,${.28*k2})`); g.addColorStop(.6, `rgba(90,60,140,${.18*k2})`); g.addColorStop(1, 'rgba(40,30,90,0)'); }
       else { g.addColorStop(0, `rgba(255,150,60,${.55*k2})`); g.addColorStop(.3, `rgba(255,120,110,${.35*k2})`); g.addColorStop(.65, `rgba(210,110,160,${.16*k2})`); g.addColorStop(1, 'rgba(210,110,160,0)'); }
       cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-      // sole basso vicino all'orizzonte (in basso): a destra al tramonto, a sinistra all'alba
+      // sole basso vicino all'orizzonte (in basso): come su una carta geografica, a destra (est) all'alba, a sinistra (ovest) al tramonto
       if (clear && wx.ph !== 'twi') {
-        const big = W > 700, r = big ? Math.min(46, W * .03) : 26, sx = wx.ph === 'dusk' ? W * (big ? .8 : .78) : W * (big ? .2 : .22), sy = (standalone ? H : Math.min(H, innerHeight)) - r * (big ? 2.2 : 1.6);
+        const big = W > 700, r = big ? Math.min(46, W * .03) : 26, sx = wx.ph === 'dusk' ? W * (big ? .2 : .22) : W * (big ? .8 : .78), sy = (standalone ? H : Math.min(H, innerHeight)) - r * (big ? 2.2 : 1.6);
         cx.save(); cx.globalCompositeOperation = 'lighter';
         let gg = cx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * .6);
         gg.addColorStop(0, 'rgba(255,170,90,.38)'); gg.addColorStop(.15, 'rgba(255,130,70,.16)'); gg.addColorStop(1, 'rgba(255,130,70,0)');
@@ -1334,11 +1334,11 @@ const sky = (() => {
     }
     // sole realistico: disco sovraesposto, corona e alone ampio, raggi di luce tenui che ruotano piano, piccoli riflessi della lente
     if (wx.day && !wx.ph && wx.cl < 80 && wx.k === 'clear') {
-      // il sole segue l'ora: la mattina sale sul lato sinistro (dove sorge all'alba), il pomeriggio scende sul lato destro
-      // (dove tramonta); l'altezza segue la giornata di luce: bassa all'inizio e alla fine, in alto a metà giornata.
+      // il sole segue l'ora: la mattina sale sul lato destro (est, dove sorge all'alba), il pomeriggio scende sul lato sinistro
+      // (ovest, dove tramonta); l'altezza segue la giornata di luce: bassa all'inizio e alla fine, in alto a metà giornata.
       // Resta ai lati per non finire dietro al titolo e alla lista al centro
       const big = W > 700, r = big ? Math.min(34, W * .022) : 17, top = big ? H * .17 : 132, low = (standalone ? H : Math.min(H, innerHeight)) - r * (big ? 3 : 2.5);
-      const f = wx.sun, sx = f < .5 ? (big ? W * .14 : 46) : (big ? W * .86 : W - 46), sy = low + (top - low) * Math.sin(Math.PI * f);
+      const f = wx.sun, sx = f < .5 ? (big ? W * .86 : W - 46) : (big ? W * .14 : 46), sy = low + (top - low) * Math.sin(Math.PI * f);
       const a = Math.max(.35, 1 - wx.cl / 100), R = Math.max(W, H);
       cx.save(); cx.globalCompositeOperation = 'lighter';
       // alone ampio che scalda il cielo
