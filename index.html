@@ -617,12 +617,18 @@ const dayLabel = s => { const d = dOf(s); return WD[d.getDay()]+' '+d.getDate();
 const addDay = (s, n) => { const d = dOf(s); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 
 // ---------- Rete ----------
+// alcuni modelli (es. JMA) danno a volte precipitazioni negative (-0,05 mm), fisicamente impossibili: valgono 0
+function noNeg(j){
+  for (const sec of [j?.hourly, j?.daily]) if (sec) for (const k in sec)
+    if (/^(precipitation|snowfall)/.test(k) && Array.isArray(sec[k])) sec[k] = sec[k].map(v => v != null && v < 0 ? 0 : v);
+  return j;
+}
 async function getJSON(url){
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
   try {
     const r = await fetch(url, {signal:ac.signal});
     if (!r.ok) { const txt = await r.text(); const e = new Error('HTTP '+r.status+' '+txt.slice(0,200)); e.status = r.status; try { e.reason = JSON.parse(txt).reason || ''; } catch { e.reason = ''; } throw e; }
-    return await r.json();
+    return noNeg(await r.json());
   }
   finally { clearTimeout(t); }
 }
