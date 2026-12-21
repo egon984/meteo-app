@@ -129,8 +129,8 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #now .wx{width:64px;height:64px}
 #nowT{font-size:38px;font-weight:500;line-height:1;letter-spacing:-.5px}
 #place{position:absolute;left:0;right:0;top:62px;display:flex;justify-content:center;align-items:center;gap:6px;padding:0 70px}
-#placeName{font-size:31px;font-weight:500;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#place svg{flex:none}
+#placeName{font-size:31px;font-weight:500;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.6);padding:4px 0}
+#place svg{flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 #desc{position:absolute;left:0;right:0;top:108px;text-align:center;font-size:15px;color:#f2f5fb}
 #mdlRow{position:absolute;left:0;right:0;top:136px;display:flex;justify-content:center;align-items:center;gap:8px;padding:0 16px}
 #mdl{height:30px;padding:0 14px;border-radius:15px;font-size:13px;color:#dbe5f7;background:rgba(7,31,60,.55);border:1px solid var(--btn-line);display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100% - 32px)}
@@ -150,6 +150,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #days .rel.low{border-bottom:3px solid #ffd21f;border-radius:1px}
 #days .more{display:block;grid-template-columns:none;text-align:center;font-size:16px;font-weight:600;color:#9cc2ff;height:48px}
 @media (hover:hover){#days .more:hover{background:#15284d}}
+.animNote{margin:8px 6px 0;font-size:13px;line-height:1.35;color:#c9d6ea;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 #foot{font-size:11px;color:#b4c3de;text-align:center;padding:12px 16px 0;line-height:1.6;text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #foot a{color:#c4d4f2}
 #ptr{position:absolute;left:50%;top:calc(var(--safe-top) + 178px);width:46px;height:46px;margin-left:-23px;border-radius:50%;background:var(--btn);border:1px solid var(--btn-line);display:grid;place-items:center;opacity:0;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -279,6 +280,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
     <div class="panel" id="themeList"></div>
     <div class="hd2">Sfondo</div>
     <div class="panel"><button class="act" id="animBtn" role="switch" aria-checked="false"><span style="flex:1">Sfondo animato<small>Nuvole, pioggia, neve, sole o stelle in movimento, secondo il tempo dell'ora in corso del modello scelto</small></span><span class="sw" id="animSw"></span></button></div>
+    <p id="animNote" class="animNote" hidden>Per aggiornare anche il colore della barra in alto, chiudi l'app (scorrendola via dalle app aperte) e riaprila.</p>
     <div class="hd2">Sincronizzazione</div>
     <div class="panel" id="syncBox"></div>
     <div class="hd2">Copia delle preferenze</div>
@@ -1496,7 +1498,11 @@ const sky = (() => {
     document.body.classList.toggle('anim', vis);
     if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
+    // sull'iPhone (app sulla Home) il colore della barra in alto si legge solo all'apertura: se lo sfondo animato
+    // ora è diverso da com'era all'apertura, un avviso dice di chiudere e riaprire l'app
+    const n = $('animNote'); if (n) { if (launchOn == null) launchOn = on(); n.hidden = !(standalone && matchMedia('(pointer: coarse)').matches && on() !== launchOn); }
   }
+  let launchOn = null;
   addEventListener('resize', () => { if (W) resize(); start(); });
   document.addEventListener('visibilitychange', start);
   reduce.addEventListener?.('change', start);
