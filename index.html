@@ -69,7 +69,8 @@ body.anim .screen.over{box-shadow:none}
 /* elenco dei giorni e delle ore: lo sfondo animato si intravede, ma la lista resta più scura */
 body.anim .screen .panel{background-color:rgba(7,31,60,.6)}
 /* con lo sfondo animato anche i pulsanti tondi (cuore e menu, Indietro, frecce) sono traslucidi, come «Modello» */
-body.anim .round{background-color:rgba(7,31,60,.55)}
+body.anim .round,body.anim #q,body.anim .side,body.anim #ptr{background-color:rgba(7,31,60,.55)}
+body.anim #q::placeholder{color:#b9c7de}
 body.anim .list .hd{background:rgba(19,38,72,.55)}
 body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .sw{flex:none;width:51px;height:31px;border-radius:16px;background:#3a4c6e;position:relative;transition:background .2s}
@@ -218,7 +219,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 <!-- Ricerca -->
 <style>
 #search .top{justify-content:flex-end;padding:0 16px 0 150px}
-#q{width:100%;height:44px;border-radius:22px;border:1px solid var(--btn-line);background:var(--btn);color:#fff;font-size:16px;padding:0 16px;outline:none}
+#q{width:100%;height:44px;border-radius:22px;border:1px solid var(--btn-line);background:var(--btn);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 6px rgba(0,0,0,.25);color:#fff;font-size:16px;padding:0 16px;outline:none}
 #q::placeholder{color:#9fb0cf}
 .list button,.list .item{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;border-bottom:1px solid var(--line);text-align:left}
 .list>*:last-child{border-bottom:0}
