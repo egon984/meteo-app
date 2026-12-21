@@ -500,6 +500,20 @@ function iconGlossy(code, day){
   else g = T(0,8,.92,'uCloud');
   return wrap(g);
 }
+// stili «A linea» e «Neon»: le nuvole sono solo contorno (dentro trasparenti, così stanno bene su qualunque sfondo);
+// quello che c'è dietro (sole, luna, l'altra nuvola) viene nascosto con una maschera a forma di nuvola
+let hollowN = 0;
+function hollow(g){
+  const re = /<use href="#lCl" transform="([^"]+)" style="fill:var\(--bgc\)"([^>]*)\/>/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(g))) {
+    const before = out + g.slice(last, m.index), id = 'hm' + (++hollowN);
+    const cloud = `<use href="#lCl" transform="${m[1]}" style="fill:none"${m[2]}/>`;
+    out = before ? `<mask id="${id}" maskUnits="userSpaceOnUse" x="-32" y="-32" width="128" height="128"><rect x="-32" y="-32" width="128" height="128" fill="#fff"/><use href="#lCl" transform="${m[1]}" fill="#000"${m[2].replace(/stroke="[^"]*"/, 'stroke="#000"')}/></mask><g mask="url(#${id})">${before}</g>${cloud}` : cloud;
+    last = re.lastIndex;
+  }
+  return out + g.slice(last);
+}
 function iconNeon(code, day){
   const nd = code === 61 || code === 66 ? 1 : code === 63 ? 2 : 3;   // gocce: debole 1, moderata 2, forte 3
   const ns = code === 75 || code === 86 ? 3 : code === 73 ? 2 : 1;   // fiocchi: debole 1, moderata 2, forte 3
@@ -524,7 +538,7 @@ function iconNeon(code, day){
   else if (code>=80&&code<=82) g = L(16,-10,.68) + cl(-3,-3,.96) + rain([[26,49],[40,49]]);
   else if (code>=95) g = cl(-1,-12,1) + `<path d="M34 39l-7 11h9l-6 12" stroke="${Z}" stroke-width="2.8"/>` + rain([[18,45],[50,45]]);
   else g = cl(-4,4,1);
-  return wrap(N(g));
+  return wrap(N(hollow(g)));
 }
 function iconClay(code, day){
   const nd = code === 61 || code === 66 ? 1 : code === 63 ? 2 : 3;   // gocce: debole 1, moderata 2, forte 3
@@ -575,7 +589,7 @@ function iconLine(code, day){
   else if (code>=80&&code<=82) g = L(16,-10,.66) + CL(-3,-3,.96,G) + rain([[26,50],[40,50]]);
   else if (code>=95) g = CL(-1,-12,1,G) + '<path d="M34 40l-7 11h9l-6 11" fill="none" stroke="#ffd21f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' + rain([[18,46],[50,46]]);
   else g = CL(-4,4,1);
-  return wrap(g);
+  return wrap(hollow(g));
 }
 function iconCartoon(code, day){
   const nd = code === 61 || code === 66 ? 1 : code === 63 ? 2 : 3;   // gocce: debole 1, moderata 2, forte 3
