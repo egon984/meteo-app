@@ -1131,11 +1131,28 @@ $('q').addEventListener('input', () => {
     } catch { if (my === qSeq) renderResults([], 'Ricerca non disponibile senza connessione.'); }
   }, 280);
 });
+// nome del luogo dalle coordinate (OpenStreetMap/Nominatim): paese, frazione o quartiere; se non risponde resta «La mia posizione»
+async function placeName(lat, lon){
+  try {
+    const r = await Promise.race([
+      getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&accept-language=it`),
+      new Promise((_, no) => setTimeout(() => no(new Error('tempo')), 5000))]);
+    const a = r?.address || {};
+    const name = a.village || a.town || a.city || a.hamlet || a.suburb || a.municipality || a.county;
+    if (!name) return null;
+    return {name, sub: [a.state || a.county, a.country].filter(x => x && x !== name).join(', ')};
+  } catch { return null; }
+}
 $('results').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.hasAttribute('data-here')){
     if (!navigator.geolocation) return renderResults($('results')._list || [], 'Posizione non disponibile.');
-    navigator.geolocation.getCurrentPosition(p => { setPlace({name:'La mia posizione', sub:'Posizione attuale', lat:+p.coords.latitude.toFixed(4), lon:+p.coords.longitude.toFixed(4)}); home(); },
+    navigator.geolocation.getCurrentPosition(async p => {
+      const lat = +p.coords.latitude.toFixed(4), lon = +p.coords.longitude.toFixed(4);
+      renderResults($('results')._list || [], 'Cerco il nome del luogo…');
+      const nm = await placeName(lat, lon);
+      setPlace({name: nm?.name || 'La mia posizione', sub: nm?.sub || 'Posizione attuale', lat, lon}); home();
+    },
       () => renderResults($('results')._list || [], 'Non ho il permesso di leggere la posizione.'), {timeout:10000, maximumAge:600000});
     return;
   }
