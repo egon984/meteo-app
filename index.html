@@ -714,6 +714,18 @@ function precipFromAmounts(hours){
 const hourCode = h => h.code != null ? h.code : (h.rain || 0) >= .1 ? precipFromAmounts([h]) : h.cloud != null ? oktaCode(h.cloud) : null;
 // Precipitazioni: totale ≥ 1 mm (soglia del «giorno piovoso») → tipo indicato dal modello; altrimenti nuvolosità media.
 // pioggia di un insieme di ore: somma delle sole ore che il dettaglio mostra (almeno 0,1 mm; sotto è «assenti»)
+// pioggia prevalente del giorno: la fascia d'intensità oraria (le stesse della provetta oraria) che dura più ore,
+// contando anche le ore asciutte; restituisce il valore di un'ora vera di quella fascia (la mediana), oppure 0 se prevale l'asciutto.
+// A parità di ore vince la fascia più piovosa.
+const RAIN_BANDS = [.1, .6, 2.2, 3.4, Infinity];
+function prevalentRain(hours){
+  const hs = hours.filter(h => h.rain != null); if (!hs.length) return null;
+  const band = v => v < .1 ? 0 : RAIN_BANDS.findIndex((x, i) => i > 0 && v < x);
+  const groups = [[], [], [], [], []]; hs.forEach(h => groups[band(h.rain)].push(h.rain));
+  let best = 0; groups.forEach((g, i) => { if (g.length >= groups[best].length) best = i; });
+  if (best === 0) return 0;
+  const g = groups[best].sort((x, y) => x - y); return g[Math.floor((g.length - 1) / 2)];
+}
 const hoursRain = hours => Math.round(hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0) * 10) / 10;
 function hoursCode(hours){
   if (!hours.length) return null;
@@ -814,14 +826,14 @@ function renderMain(){
   $('days').innerHTML = (cut ? valid.slice(0, 7) : valid).map(d => {
     const idx = data.days.indexOf(d);
     // Oggi: pioggia, minima e massima solo delle ore restanti (dalla prossima ora a mezzanotte)
-    let rain = d.rain, tmin = d.tmin, tmax = d.tmax;
-    // pioggia del giorno = le ore del dettaglio (dall'1 alle 24) che mostrano pioggia; per Oggi solo quelle restanti
+    let rain = null, tmin = d.tmin, tmax = d.tmax;
+    // provetta del giorno = pioggia prevalente: la fascia oraria che dura di più (ore del dettaglio, per Oggi solo quelle restanti)
     const dh = dayHours(d.date).filter(h => h.rain != null);
-    if (dh.length && idx > 0) rain = hoursRain(dh);
+    if (dh.length && idx > 0) rain = prevalentRain(dh);
     if (idx === 0) {
       const now = (data.current.time || '').slice(0,13) + ':00', rest = dayHours(d.date).filter(h => h.time > now);
       if (rest.length) {
-        rain = hoursRain(rest);
+        rain = prevalentRain(rest);
         const ts = rest.map(h => h.t).filter(x => x != null);
         if (ts.length) { tmin = Math.min(...ts); tmax = Math.max(...ts); }
       }
@@ -831,7 +843,7 @@ function renderMain(){
       ${data.model === 'smart' ? `<span class="rel${d.rel!=null && d.rel<60 ? ' low':''}">${d.rel==null ? '' : d.rel+'%'}</span>` : ''}
       ${idx === 0 ? todayIcon(d) : icon(dayCode(d), 1)}
       <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
-      <span>${wet ? tube(rain, 30, 13, 38) : ''}</span>
+      <span>${wet ? tube(rain, 5, 13, 38) : ''}</span>
       <span class="mn">${Math.round(tmin)}°</span><span class="mx">${Math.round(tmax)}°</span></button>`;
   }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro toccando «Modello» qui sopra o scorrendo di lato.</div>`;
   const last = valid[valid.length-1];
