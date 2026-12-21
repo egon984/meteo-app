@@ -433,7 +433,7 @@ const store = {
 };
 let place = store.get('place', DEFAULT_PLACE);
 let favs = store.get('favs', [DEFAULT_PLACE]);
-let model = store.get('model', 'best_match');
+let model = store.get('model', 'smart');
 {
   const ids = new Set(MODELS.flatMap(([, l]) => l.map(m => m[0])));
   if (!ids.has(model)) { model = 'best_match'; store.set('model', model); }
@@ -967,7 +967,7 @@ function mdlLabel(){ return esc(modelName(model)) + (store.get('stars', []).incl
 // ✓ = modello predefinito (quello salvato); il modello raggiunto con lo swipe è solo «in uso ora»
 // ★ = modello preferito: i preferiti stanno in cima e sono quelli tra cui scorre lo swipe
 function renderModels(){
-  const pref = store.get('model', 'best_match'), stars = store.get('stars', []);
+  const pref = store.get('model', 'smart'), stars = store.get('stars', []);
   const all = MODELS.flatMap(([, l]) => l);
   const row = ([id, name, sub]) => {
     const now = id === model && model !== pref ? '<span class="now">In uso ora, solo per questa volta</span>' : '';
@@ -1191,7 +1191,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
   // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
   const sc = $('mainScroll'), list = $('days');
   // lo swipe scorre tutti: prima il predefinito, poi i preferiti (★), poi Best match, Smart, i modelli IA e quelli di Smart
-  const cycle = () => { const stars = store.get('stars', []), pref = store.get('model', 'best_match'); return [...new Set([pref, ...stars, 'best_match', 'smart', ...AI, ...SMART])]; };
+  const cycle = () => { const stars = store.get('stars', []), pref = store.get('model', 'smart'); return [...new Set([pref, ...stars, 'best_match', 'smart', ...AI, ...SMART])]; };
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
@@ -1618,7 +1618,7 @@ const sync = (() => {
   // solo le voci cambiate davvero su questo dispositivo hanno una data: le altre valgono 0 e quindi vince Dropbox
   const times = () => { const t = store.get('prefsTimes', {}); return Object.fromEntries(SYNCED.map(k => [k, t[k] || 0])); };
   const local = () => ({app:'meteo', updated:store.get('prefsUpdated', 0), times:times(),
-    favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', true)});
+    favs:store.get('favs', []), model:store.get('model', 'smart'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', true)});
   function apply(j, only){
     const ids = MODELS.flatMap(([, l]) => l.map(m => m[0]));
     const okPlace = x => x && typeof x.name === 'string' && Number.isFinite(+x.lat) && Number.isFinite(+x.lon);
@@ -1630,7 +1630,7 @@ const sync = (() => {
       if (THEMES.some(t => t[0] === j.theme)) { theme = j.theme; store.set('theme', theme); }
       if (typeof j.anim === 'boolean') { store.set('anim', j.anim); sky.apply(); }
       if (ids.includes(j.model)) {
-        const oldPref = store.get('model', 'best_match');
+        const oldPref = store.get('model', 'smart');
         store.set('model', j.model);
         if (model === oldPref && model !== j.model) { model = j.model; data = store.get('data.'+key(place)+'.'+model, null) || data; refresh(true); }
       }
@@ -1776,7 +1776,7 @@ const sync = (() => {
 {
   const msg = (t, err) => { const m = $('prefMsg'); m.textContent = t; m.classList.toggle('err', !!err); m.style.display = 'block'; };
   const pack = () => ({app:'meteo', version:1, exported:new Date().toISOString(),
-    place:store.get('place', DEFAULT_PLACE), favs:store.get('favs', []), model:store.get('model', 'best_match'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', true)});
+    place:store.get('place', DEFAULT_PLACE), favs:store.get('favs', []), model:store.get('model', 'smart'), stars:store.get('stars', []), theme:store.get('theme', 'cartoon'), anim:!!store.get('anim', true)});
   $('prefExport').addEventListener('click', async () => {
     const d = new Date(), name = `meteo-preferenze-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
     const file = new File([JSON.stringify(pack(), null, 2)], name, {type:'application/json'});
