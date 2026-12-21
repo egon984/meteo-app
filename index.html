@@ -705,9 +705,9 @@ function localTime(){
   let t;
   try { t = new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit', timeZone:data.tz}); }
   catch { const d = new Date(Date.now() + data.off * 1000); t = String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0'); }
-  return ' · ora locale ' + t;
+  return ' · ' + t;
 }
-setInterval(() => { if (data && document.visibilityState === 'visible' && $('desc').textContent.includes('ora locale')) $('desc').textContent = $('desc').textContent.replace(/ora locale \d\d:\d\d/, localTime().slice(3)); }, 20000);
+setInterval(() => { const e = $('desc'); if (data && document.visibilityState === 'visible' && / · \d\d:\d\d$/.test(e.textContent)) e.textContent = e.textContent.replace(/ · \d\d:\d\d$/, localTime()); }, 20000);
 function singleData(r, m){
   const H = r.hourly, D = r.daily, C = r.current, single = true;
   const g = (o, v) => val(o, v, m, single);
