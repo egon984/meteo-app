@@ -141,6 +141,10 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #mdl b{font-weight:600;color:#fff}
 .st{color:#ffd21f;margin-left:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+/* manica a vento animata: il cono oscilla e si gonfia nel vento, attaccato al palo */
+.flag .sock{transform-box:view-box;transform-origin:3.5px 9px;animation:sock 1.6s ease-in-out infinite}
+@keyframes sock{0%,100%{transform:rotate(0) scaleX(1)}25%{transform:rotate(-5deg) scaleX(.94)}50%{transform:rotate(2deg) scaleX(1)}75%{transform:rotate(-3deg) scaleX(.97)}}
+@media (prefers-reduced-motion:reduce){.flag .sock{animation:none}}
 #days .tw{display:grid;grid-template-columns:20px 13px;gap:4px;align-items:center;justify-content:end}
 #days button{display:grid;grid-template-columns:46px 1fr 40px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
@@ -799,7 +803,7 @@ function isWindy(hours){
 }
 // manica a vento (come negli aeroporti): palo e cono a strisce bianche e arancioni, gonfio verso destra
 const FLAG = `<svg class="flag" width="20" height="30" viewBox="0 0 20 30" aria-label="Giornata ventosa"><path d="M2.5 3v25" stroke="#e8eef8" stroke-width="2" stroke-linecap="round"/>
-<path d="M3.5 4.5 7.5 5.4v7.2l-4 .9Z" fill="#ff6a2b"/><path d="M7.5 5.4l3.6.8v5.6l-3.6.8Z" fill="#f4f6fa"/><path d="M11.1 6.2l3.4.8v4l-3.4.8Z" fill="#ff6a2b"/><path d="M14.5 7l3.2.7v2.6l-3.2.7Z" fill="#f4f6fa"/></svg>`;
+<g class="sock"><path d="M3.5 4.5 7.5 5.4v7.2l-4 .9Z" fill="#ff6a2b"/><path d="M7.5 5.4l3.6.8v5.6l-3.6.8Z" fill="#f4f6fa"/><path d="M11.1 6.2l3.4.8v4l-3.4.8Z" fill="#ff6a2b"/><path d="M14.5 7l3.2.7v2.6l-3.2.7Z" fill="#f4f6fa"/></g></svg>`;
 const hoursRain = hours => Math.round(hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0) * 10) / 10;
 function hoursCode(hours){
   if (!hours.length) return null;
