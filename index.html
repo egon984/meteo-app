@@ -150,7 +150,9 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #days .rel.low{border-bottom:3px solid #ffd21f;border-radius:1px}
 #days .more{display:block;grid-template-columns:none;text-align:center;font-size:16px;font-weight:600;color:#9cc2ff;height:48px}
 @media (hover:hover){#days .more:hover{background:#15284d}}
-.animNote{margin:8px 6px 0;font-size:13px;line-height:1.35;color:#c9d6ea;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#banner{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:50;width:min(420px,calc(100% - 28px));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  padding:13px 16px;border-radius:14px;background:#0e203e;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#fff;font-size:15px;line-height:1.4;transition:opacity .35s ease,transform .35s ease}
+#banner.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #foot{font-size:11px;color:#b4c3de;text-align:center;padding:12px 16px 0;line-height:1.6;text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #foot a{color:#c4d4f2}
 #ptr{position:absolute;left:50%;top:calc(var(--safe-top) + 178px);width:46px;height:46px;margin-left:-23px;border-radius:50%;background:var(--btn);border:1px solid var(--btn-line);display:grid;place-items:center;opacity:0;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
@@ -158,6 +160,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 @keyframes spin{to{transform:rotate(360deg)}}
 #msg{margin:10px 16px;padding:10px 12px;border-radius:12px;background:#183262;font-size:13px;color:#dbe5f7;display:none}
 </style>
+<div id="banner" role="status" aria-live="polite"></div>
 <section id="main" class="screen on">
   <header class="shadow">
     <div id="upd" aria-live="polite"></div>
@@ -280,7 +283,6 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
     <div class="panel" id="themeList"></div>
     <div class="hd2">Sfondo</div>
     <div class="panel"><button class="act" id="animBtn" role="switch" aria-checked="false"><span style="flex:1">Sfondo animato<small>Nuvole, pioggia, neve, sole o stelle in movimento, secondo il tempo dell'ora in corso del modello scelto</small></span><span class="sw" id="animSw"></span></button></div>
-    <p id="animNote" class="animNote" hidden>Per aggiornare anche il colore della barra in alto, chiudi l'app (scorrendola via dalle app aperte) e riaprila.</p>
     <div class="hd2">Sincronizzazione</div>
     <div class="panel" id="syncBox"></div>
     <div class="hd2">Copia delle preferenze</div>
@@ -1498,17 +1500,28 @@ const sky = (() => {
     document.body.classList.toggle('anim', vis);
     if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
-    // sull'iPhone (app sulla Home) il colore della barra in alto si legge solo all'apertura: se lo sfondo animato
-    // viene acceso dopo un'apertura a sfondo spento, un avviso dice di chiudere e riaprire l'app
-    const n = $('animNote'); if (n) { if (launchOn == null) launchOn = on(); n.hidden = !(standalone && matchMedia('(pointer: coarse)').matches && on() && !launchOn); }
+    if (launchOn == null) launchOn = on();
   }
   let launchOn = null;
+  // sull'iPhone (app sulla Home) il colore della barra in alto si legge solo all'apertura: se lo sfondo animato
+  // viene acceso dopo un'apertura a sfondo spento, un banner dice di chiudere e riaprire l'app
+  const needsReopen = () => standalone && matchMedia('(pointer: coarse)').matches && on() && launchOn === false;
   addEventListener('resize', () => { if (W) resize(); start(); });
   document.addEventListener('visibilitychange', start);
   reduce.addEventListener?.('change', start);
-  return {set, apply, start, shown: () => !!wx};
+  return {set, apply, start, shown: () => !!wx, needsReopen};
 })();
-$('animBtn').addEventListener('click', () => { store.set('anim', !store.get('anim', true)); sky.apply(); });
+$('animBtn').addEventListener('click', () => {
+  store.set('anim', !store.get('anim', true)); sky.apply();
+  if (sky.needsReopen()) banner("Per vedere i colori dello sfondo anche nella barra in alto, chiudi l'app (scorrendola via dalle app aperte) e riaprila.", 7000);
+});
+// banner in basso, sopra a tutto: sparisce da solo o toccandolo
+let bannerT = 0;
+function banner(text, ms = 5000){
+  const b = $('banner'); b.textContent = text; b.classList.add('show');
+  clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms);
+}
+$('banner').addEventListener('click', () => { clearTimeout(bannerT); $('banner').classList.remove('show'); });
 
 // ---------- Diagnosi dell'altezza dello schermo (solo con ?diag nell'indirizzo) ----------
 // si accende anche nell'app installata: tre tocchi su «Versione» in Informazioni (e tre per spegnerla)
