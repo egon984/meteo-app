@@ -785,14 +785,15 @@ const hourCode = h => h.code != null ? h.code : (h.rain || 0) >= .1 ? precipFrom
 // pioggia di un insieme di ore: somma delle sole ore che il dettaglio mostra (almeno 0,1 mm; sotto è «assenti»)
 // pioggia prevalente del giorno: la fascia d'intensità oraria (le stesse della provetta oraria) che dura più ore,
 // contando anche le ore asciutte; restituisce il valore di un'ora vera di quella fascia (la mediana), oppure 0 se prevale l'asciutto.
-// A parità di ore vince la fascia più piovosa. Eccezione: se la pioggia viola (da 3,4 mm) dura almeno 4 ore, vince quella.
+// Regola: vince la fascia di pioggia peggiore che dura almeno 4 ore. Se nessuna fascia di pioggia arriva a 4 ore,
+// vince quella con più ore (asciutto compreso), e a parità la più piovosa.
 const RAIN_BANDS = [.1, .6, 2.2, 3.4, Infinity];
 function prevalentRain(hours){
   const hs = hours.filter(h => h.rain != null); if (!hs.length) return null;
   const band = v => v < .1 ? 0 : RAIN_BANDS.findIndex((x, i) => i > 0 && v < x);
   const groups = [[], [], [], [], []]; hs.forEach(h => groups[band(h.rain)].push(h.rain));
   let best = 0; groups.forEach((g, i) => { if (g.length >= groups[best].length) best = i; });
-  if (groups[4].length >= 4) best = 4;
+  for (let i = 4; i >= 1; i--) if (groups[i].length >= 4) { best = i; break; }
   if (best === 0) return 0;
   const g = groups[best].sort((x, y) => x - y); return g[Math.floor((g.length - 1) / 2)];
 }
