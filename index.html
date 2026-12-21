@@ -712,7 +712,13 @@ function precipFromAmounts(hours){
 }
 // codice di un'ora senza codice del modello: dalle sue quantità
 // icona dell'ora: il codice del modello, ma se indica precipitazioni e l'ora ha meno di 0,1 mm («assenti») si mostra la nuvolosità dell'ora
-const shownCode = h => h.code != null && isPrecip(h.code) && h.rain != null && h.rain < .1 && h.cloud != null ? oktaCode(h.cloud) : h.code;
+// e se il codice non indica precipitazioni ma l'ora ha almeno 0,1 mm, il tipo si prende dalle sue quantità (pioggia o neve)
+function shownCode(h){
+  const c = hourCode(h); if (h.rain == null) return c;
+  if (isPrecip(c) && h.rain < .1) return h.cloud != null ? oktaCode(h.cloud) : 3;
+  if (!isPrecip(c) && h.rain >= .1) return precipFromAmounts([h]);
+  return c;
+}
 const hourCode = h => h.code != null ? h.code : (h.rain || 0) >= .1 ? precipFromAmounts([h]) : h.cloud != null ? oktaCode(h.cloud) : null;
 // Precipitazioni: totale ≥ 1 mm (soglia del «giorno piovoso») → tipo indicato dal modello; altrimenti nuvolosità media.
 // pioggia di un insieme di ore: somma delle sole ore che il dettaglio mostra (almeno 0,1 mm; sotto è «assenti»)
@@ -731,6 +737,14 @@ function prevalentRain(hours){
 const hoursRain = hours => Math.round(hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0) * 10) / 10;
 function hoursCode(hours){
   if (!hours.length) return null;
+  // acqua nell'icona solo se c'è anche la provetta: la pioggia prevalente (fascia oraria che dura di più) non è l'asciutto
+  const prev = prevalentRain(hours);
+  if (prev != null) {
+    if (prev > 0) return precipType(hours) ?? precipFromAmounts(hours.filter(h => (h.rain || 0) >= .1));
+    const lit = hours.filter(h => h.day === 1 || h.day === true), pool = lit.length ? lit : hours;
+    const cl = pool.map(h => h.cloud).filter(x => x != null);
+    return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
+  }
   const tot = hoursRain(hours);
   if (tot >= 1) return precipType(hours) ?? precipFromAmounts(hours);
   // ore di luce (secondo il dato is_day del modello); se non ce ne sono (es. Oggi dopo il tramonto), quelle di notte
