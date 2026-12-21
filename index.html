@@ -126,7 +126,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #pill{position:absolute;right:12px;top:6px;height:44px;width:77px;border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
 #pill button{width:32px;height:40px;display:grid;place-items:center}
 #now{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:center;align-items:center;gap:6px;padding-left:10px}
-#now .wx{width:64px;height:64px}
+#now .wx{width:72px;height:72px}
 #nowT{font-size:38px;font-weight:500;line-height:1;letter-spacing:-.5px}
 #place{position:absolute;left:0;right:0;top:62px;display:flex;justify-content:center;align-items:center;gap:6px;padding:0 70px}
 #placeName{font-size:31px;font-weight:500;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.6);padding:4px 0}
@@ -139,14 +139,14 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .st{color:#ffd21f;margin-left:5px}
 .ia{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#0b1730;background:#9cc2ff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 #days .tw{display:grid;grid-template-columns:16px 13px;gap:4px;align-items:center;justify-content:end}
-#days button{display:grid;grid-template-columns:40px 1fr 36px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
+#days button{display:grid;grid-template-columns:46px 1fr 36px 44px 44px;align-items:center;width:100%;height:51px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);text-align:left}
 #days button:last-child{border-bottom:0}
-#days .wx{width:36px;height:36px}
+#days .wx{width:42px;height:42px}
 #days .day{font-size:19px;padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
 #days .day i{width:5px;height:8px;flex:none}
 #days .mn,#days .mx{font-size:19px;text-align:right}
 #days .na{opacity:.45}
-#days.withRel button{grid-template-columns:44px 40px 1fr 36px 44px 44px;padding-left:6px}
+#days.withRel button{grid-template-columns:44px 46px 1fr 36px 44px 44px;padding-left:6px}
 #days .rel{font-size:13px;letter-spacing:.2px;justify-self:center;padding-bottom:1px}
 #days .rel.low{border-bottom:3px solid #ffd21f;border-radius:1px}
 #days .more{display:block;grid-template-columns:none;text-align:center;font-size:16px;font-weight:600;color:#9cc2ff;height:48px}
@@ -192,10 +192,10 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .top .ttl{text-align:center;padding:0 0 10px}
 .top .ttl small{display:block;font-size:13px;color:#e6ecf7}
 .top .ttl b{font-size:18px}
-#hours .row{display:grid;grid-template-columns:44px 42px 58px 1fr 40px 58px 24px;align-items:center;height:43px;padding:0 9px 0 8px;border-bottom:1px solid var(--line)}
+#hours .row{display:grid;grid-template-columns:42px 46px 56px 1fr 40px 58px 24px;align-items:center;height:43px;padding:0 9px 0 8px;border-bottom:1px solid var(--line)}
 #hours .row:last-child{border-bottom:0}
 #hours .h{font-size:18px;font-weight:700}
-#hours .wx{width:32px;height:32px}
+#hours .wx{width:38px;height:38px}
 #hours .t{font-size:18px;padding-left:4px}
 #hours .p{display:flex;align-items:center;gap:9px;font-size:17px;padding-left:6px;white-space:nowrap}
 #hours .p.none{justify-content:center;padding-left:0;padding-right:4px}
@@ -268,7 +268,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #syncBox .code button{height:44px;padding:0 16px;border-radius:12px;background:#2f6fd6;font-weight:600}
 #syncBox .note{padding:10px 16px 14px;font-size:13px;color:#a9b8d4}
 #themeList .pv{display:flex;gap:4px}
-#themeList .pv .wx{width:34px;height:34px}
+#themeList .pv .wx{width:38px;height:38px}
 #themeList .ck{color:#7fb0ff;font-size:20px;font-weight:700;width:22px;text-align:center}
 #prefs .act small{display:block;font-size:13px;color:#a9b8d4}
 #prefs .ok{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:#183262;font-size:14px;color:#dbe5f7;display:none}
@@ -469,7 +469,7 @@ const cloud = (x,y,s,f='gCloud') => {
 const drop = (x,y,s=1) => `<g transform="translate(${x} ${y}) scale(${s*1.3})"><use href="#pDrop" fill="#3d9bff" stroke="${EDGE}" stroke-width=".75" stroke-linejoin="round"/><path d="M-1.8 1.4a2 2 0 0 0 .8 2" stroke="#d6ecff" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>`;
 const flake = (x,y,k=1) => `<g transform="translate(${x} ${y}) scale(${k})" stroke-linecap="round"><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="${EDGE}" stroke-width="3"/><path d="M0-4.5V4.5M-3.9-2.25 3.9 2.25M-3.9 2.25 3.9-2.25" stroke="#fff" stroke-width="2"/></g>`;
 const bolt = `<path d="M31 36h11l-6 10h8L26 62.5l5.5-13H24Z" fill="#ffd21f" stroke="${EDGE}" stroke-width=".9" stroke-linejoin="round"/>`;
-const light = (day,cx,cy,r) => day ? sun(cx,cy,r) : moon(cx,cy,r*.95);
+const light = (day,cx,cy,r) => day ? sun(32 + SX,32 + SY,16) : moon(cx,cy,r*.95);
 
 // Temi delle icone: cartone (predefinito), a linea, luminoso, neon, plastilina
 const THEMES = [['cartoon','Cartone'],['line','A linea'],['glossy','Luminoso'],['neon','Neon'],['clay','Plastilina']];
@@ -484,10 +484,13 @@ function icon(code, day=1){
 }
 const wrap = g => `<svg class="wx" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
 const T = (x, y, k, ref) => `<g transform="translate(${x} ${y}) scale(${k})"><use href="#${ref}"/></g>`;
+// posizione del sole intero quando c'è anche una nuvola (in alto a destra, così la nuvola davanti ne copre solo una parte)
+const SX = 4, SY = -4;
 function iconGlossy(code, day){
   const nd = code === 61 || code === 66 ? 1 : code === 63 ? 2 : 3;   // gocce: debole 1, moderata 2, forte 3
   const ns = code === 75 || code === 86 ? 3 : code === 73 ? 2 : 1;   // fiocchi: debole 1, moderata 2, forte 3
-  const L = (x, y, k) => T(x, y, k, day ? 'uSun' : 'uMoon');
+  // il sole con le nuvole resta grande come da solo (spostato in alto a destra, dietro la nuvola); la luna resta com'era
+  const L = (x, y, k) => day ? T(SX, SY, 1, 'uSun') : T(x, y, k, 'uMoon');
   const dr = (x, y) => `<use href="#uDrop" transform="translate(${x} ${y}) rotate(12)"/>`;
   const fl = (x, y) => `<use href="#uFlake" transform="translate(${x} ${y})"/>`;
   let g = '';
@@ -526,7 +529,7 @@ function iconNeon(code, day){
   const N = g => `<g filter="url(#nNeon)" fill="none" stroke-linecap="round" stroke-linejoin="round">${g}</g>`;
   const sun = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><circle cx="32" cy="32" r="10" stroke="${Y}" stroke-width="${2.6/k}"/><path d="M32 10v6M32 48v6M10 32h6M48 32h6M16.4 16.4l4.3 4.3M43.3 43.3l4.3 4.3M16.4 47.6l4.3-4.3M43.3 20.7l4.3-4.3" stroke="${Y}" stroke-width="${2.6/k}"/></g>`;
   const moon = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M38 12a19 19 0 1 0 13 31a15 15 0 0 1-13-31z" stroke="${M}" stroke-width="${2.6/k}"/></g>`;
-  const L = (x, y, k) => day ? sun(x, y, k) : moon(x + 6, y + 2, k * .92);
+  const L = (x, y, k) => day ? sun(SX, SY, 1) : moon(x + 6, y + 2, k * .92);
   const cl = (x, y, k, col = C) => `<use href="#lCl" transform="translate(${x} ${y}) scale(${k})" style="fill:var(--bgc)" stroke="${col}" stroke-width="${(2.6/k).toFixed(2)}"/>`;
   const rain = pts => pts.map(([x, y]) => `<path d="M${x} ${y}l-3 8" stroke="${R}" stroke-width="2.6"/>`).join('');
   const fl = (x, y) => `<path transform="translate(${x} ${y})" d="M0-5v10M-4.3-2.5l8.6 5M-4.3 2.5l8.6-5" stroke="${W}" stroke-width="2.2"/>`;
@@ -553,7 +556,7 @@ function iconClay(code, day){
   let rays = ''; for (let i = 0; i < 8; i++) rays += `<rect x="29" y="3" width="6" height="11" rx="3" fill="#ff8400" transform="rotate(${i*45} 32 32)"/>`;
   const sun = (x, y, k) => `<g filter="url(#kDs)">${at(x, y, k, rays)}</g>` + clay(at(x, y, k, '<circle cx="32" cy="32" r="14" fill="#ffcc29"/>'));
   const moon = (x, y, k) => clay(at(x, y, k, '<path d="M36 8A24 24 0 1 0 58 40A19 19 0 0 1 36 8Z" fill="#ffe680"/>'));
-  const L = (x, y, k) => day ? sun(x, y, k) : moon(x + 6, y + 2, k * .85);
+  const L = (x, y, k) => day ? sun(SX, SY, 1) : moon(x + 6, y + 2, k * .85);
   const W = '#f4f8ff', G = '#a9b9d3', D = '#7d8fae';
   const C = (x, y, k, c = W) => clay(at(x, y, k, `<use href="#uP" fill="${c}"/>`));
   const dr = (x, y) => clay(`<path transform="translate(${x} ${y}) rotate(12) scale(1.15)" d="M0-7c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C-5-.5-3-3 0-7z" fill="#3d9bff"/>`);
@@ -576,7 +579,7 @@ function iconClay(code, day){
 function iconLine(code, day){
   const nd = code === 61 || code === 66 ? 1 : code === 63 ? 2 : 3;   // gocce: debole 1, moderata 2, forte 3
   const ns = code === 75 || code === 86 ? 3 : code === 73 ? 2 : 1;   // fiocchi: debole 1, moderata 2, forte 3
-  const L = (x, y, k) => T(x, y, k, day ? 'lSun' : 'lMoon');
+  const L = (x, y, k) => day ? T(SX, SY, 1, 'lSun') : T(x, y, k, 'lMoon');
   const CL = (x, y, k, col = '#ffffff') => `<use href="#lCl" transform="translate(${x} ${y}) scale(${k})" style="fill:var(--bgc)" stroke="${col}" stroke-width="${(3.6/k).toFixed(2)}" stroke-linejoin="round"/>`;
   const rain = pts => pts.map(([x, y]) => `<path d="M${x} ${y}l-3 7" stroke="#5db2ff" stroke-width="3.6" stroke-linecap="round"/>`).join('');
   const fl = (x, y) => `<g transform="translate(${x} ${y})" stroke="#bfe3ff" stroke-width="3" stroke-linecap="round"><path d="M0-5v10M-4.3-2.5l8.6 5M-4.3 2.5l8.6-5"/></g>`;
