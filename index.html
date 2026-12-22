@@ -1103,11 +1103,12 @@ function go(id){
 function back(){
   if (stack.length < 2) return;
   const cur = stack.pop(); slide(cur, stack[stack.length-1], false);
+  sky.nudge(700);
 }
 function doBack(){ if (pushed > 0) { try { history.back(); return; } catch {} } back(); }
 function home(){
   const n = stack.length - 1; if (!n) return;
-  const cur = stack[n]; stack.length = 1; slide(cur, 'main', false);
+  const cur = stack[n]; stack.length = 1; slide(cur, 'main', false); sky.nudge(700);
   if (pushed > 0) { const k = pushed; pushed = 0; ignorePop++; try { history.go(-k); } catch { ignorePop--; } }
 }
 addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } if (pushed > 0) pushed--; back(); });
@@ -1565,17 +1566,22 @@ const sky = (() => {
     if (meta) meta.setAttribute('content', col || '#124487');
     // iOS legge il colore della barra quando cambia, ma il fondo della pagina ci arriva con una dissolvenza di 0,9 s:
     // a dissolvenza finita il colore viene cambiato di un'inezia e poi rimesso, così iOS lo rilegge già definitivo
-    if (iosApp && meta) {
-      clearTimeout(poke); const want = col || '#124487';
-      poke = setTimeout(() => {
-        if (meta.getAttribute('content') !== want) return;
-        const m = want.match(/\d+/g), alt = m && m.length >= 3 ? `rgb(${m[0]},${m[1]},${(+m[2] + 1) % 256})` : '#124488';
-        meta.setAttribute('content', alt);
-        requestAnimationFrame(() => requestAnimationFrame(() => meta.setAttribute('content', want)));
-      }, 1000);
-    }
+    if (iosApp) nudge(1000);
   }
+  // iOS: il colore della barra viene «ricordato» cambiandolo di un'inezia e rimettendolo, sia nel tema sia nel fondo della
+  // pagina, così iOS lo rilegge quando le dissolvenze sono finite (dopo l'accensione dello sfondo o tornando indietro)
   let poke = 0;
+  function nudge(ms){
+    clearTimeout(poke);
+    poke = setTimeout(() => {
+      const want = (on() && wx) ? topColor(wx) : '', base = want || 'rgb(18,68,135)';
+      const m = base.match(/\d+/g), alt = `rgb(${m[0]},${m[1]},${(+m[2] + 1) % 256})`;
+      const set = c => { document.documentElement.style.backgroundColor = c; document.body.style.backgroundColor = c; if (meta) meta.setAttribute('content', c || '#124487'); };
+      document.documentElement.style.transition = document.body.style.transition = 'none';
+      set(alt);
+      requestAnimationFrame(() => requestAnimationFrame(() => { set(want); requestAnimationFrame(() => { document.documentElement.style.transition = document.body.style.transition = ''; }); }));
+    }, ms);
+  }
   function apply(){
     const vis = on() && !!wx;
     tint(vis);
@@ -1591,7 +1597,7 @@ const sky = (() => {
   addEventListener('resize', () => { if (W) resize(); start(); });
   document.addEventListener('visibilitychange', start);
   reduce.addEventListener?.('change', start);
-  return {set, apply, start, shown: () => !!wx, needsReopen};
+  return {set, apply, start, shown: () => !!wx, needsReopen, nudge: ms => { if (iosApp) nudge(ms); }};
 })();
 $('animBtn').addEventListener('click', () => {
   store.set('anim', !store.get('anim', true)); sky.apply();
