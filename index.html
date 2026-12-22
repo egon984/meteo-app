@@ -1553,9 +1553,10 @@ const sky = (() => {
   // sfumatura in cima va sempre verso quel colore (altrimenti, cambiando città o modello, si rivedeva lo stacco).
   // solo iOS ha questo limite (Android aggiorna il colore della barra in ogni momento)
   const iosApp = standalone && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-  let band = null;
+  let band = null; const FIX_BAND = false;
   function tint(vis){
-    if (iosApp) {
+    // prova (v187): anche su iOS il colore si aggiorna in ogni momento, senza fissarlo all'apertura
+    if (iosApp && FIX_BAND) {
       if (band == null && vis) { band = topColor(wx); document.documentElement.style.backgroundColor = band; document.body.style.backgroundColor = band; if (meta) meta.setAttribute('content', band); }
       return;
     }
@@ -1574,7 +1575,7 @@ const sky = (() => {
   let launchOn = null;
   // sull'iPhone (app sulla Home) il colore della barra in alto si legge solo all'apertura: se lo sfondo animato
   // viene acceso dopo un'apertura a sfondo spento, un banner dice di chiudere e riaprire l'app
-  const needsReopen = () => iosApp && on() && launchOn === false;
+  const needsReopen = () => FIX_BAND && iosApp && on() && launchOn === false;
   addEventListener('resize', () => { if (W) resize(); start(); });
   document.addEventListener('visibilitychange', start);
   reduce.addEventListener?.('change', start);
