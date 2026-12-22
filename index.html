@@ -1530,12 +1530,16 @@ const sky = (() => {
   // fino a 797 punti su 844 e nella striscia che resta in fondo mostra solo il colore di fondo della pagina.
   // Quel colore è il colore medio del cielo sopra la sfumatura (campionato ogni 300 ms), e il cielo sfuma verso il basso
   // fino a sparire sul bordo visibile: gocce, fiocchi e stelle svaniscono prima della striscia, che non si vede più.
-  let edgeT = 0, edgeC = '';
+  let edgeT = 0, edgeC = '', wasXf = false;
   const FADE_B = 80;
   function bottomFade(now){
     if (!W) return;
     const vb = Math.min(H, innerHeight), y0 = Math.max(0, vb - FADE_B);
-    if (now - edgeT >= 300 || !edgeC) { edgeT = now;
+    // durante la dissolvenza tra due cieli (cambio di città, modello, ora) il colore si campiona a ogni fotogramma e si
+    // applica senza la transizione CSS, così la striscia va allo stesso passo del cielo; altrimenti ogni 300 ms, sfumato
+    const xf = !!(fadeT && old), st = xf || wasXf ? 'none' : ''; // anche il fotogramma finale, senza transizione
+    if (document.documentElement.style.transition !== st) document.documentElement.style.transition = document.body.style.transition = st;
+    if (xf || wasXf || now - edgeT >= 300 || !edgeC) { edgeT = now;
       try {
         const d = mx.getImageData(0, Math.round(y0 * dpr), cv.width, 1).data;
         let r = 0, g = 0, b = 0, n = 0;
@@ -1544,6 +1548,7 @@ const sky = (() => {
         if (document.body.classList.contains('anim')) { document.documentElement.style.backgroundColor = edgeC; document.body.style.backgroundColor = edgeC; }
       } catch {}
     }
+    wasXf = xf;
     // la sfumatura finisce 8 punti prima del bordo: sotto il cielo è tolto del tutto, così ingrandendo il canvas
     // iOS non mescola l'ultima riga con un velo di cielo (si vedeva una riga sottile dove il cielo è più chiaro)
     const ye = Math.max(y0 + 1, vb - 8), g = mx.createLinearGradient(0, y0, 0, ye);
