@@ -64,6 +64,9 @@ body.init #sky,body.init .screen,body.init,html:has(body.init){transition:none!i
 /* colore di fondo che segue il cielo animato (fascia di iOS in alto compresa) */
 html,body{transition:background-color .9s ease}
 .screen{transition:background-color .9s ease}
+/* riquadri e pulsanti: anche loro sfumano insieme al cielo quando lo sfondo animato si accende o si spegne */
+.panel,.round,#q,.side,#ptr,.list .hd,#pop{transition:background-color .9s ease}
+body.init .panel,body.init .round,body.init #q,body.init .side,body.init #ptr,body.init .list .hd{transition:none!important}
 body.anim .screen{background-color:transparent}
 body.anim .screen.over{box-shadow:none}
 /* elenco dei giorni e delle ore: lo sfondo animato si intravede, ma la lista resta più scura */
