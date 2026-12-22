@@ -904,7 +904,9 @@ function smartData(r){
   const h = nearestHour(hours, now);
   let ct = wmean(SMART.map(m => val(C,'temperature_2m',m)), W(0));
   if (ct == null) ct = h?.t;
-  return {current:{time:now, t:ct, code:h?.code ?? null, day:h?.day ?? 1}, hours, days};
+  // giorno/notte di adesso: il valore «adesso» di Open-Meteo (ogni 15 minuti), come per i modelli singoli; l'ora solo se manca
+  const cd = C?.is_day ?? SMART.map(m => val(C || {}, 'is_day', m)).find(x => x != null);
+  return {current:{time:now, t:ct, code:h?.code ?? null, day:cd ?? h?.day ?? 1}, hours, days};
 }
 
 // ---------- Disegno ----------
@@ -1321,16 +1323,16 @@ function altData(){
 }
 function skyNow(){
   // lo sfondo mostra lo stesso tempo dell'icona in alto (resto della giornata) e lo stesso giorno/notte di adesso;
-  // tramonto/alba/crepuscolo quando l'ora di adesso e quella vicina sono una di giorno e una di notte (dato del modello):
-  // tramonto = ultima ora di giorno · crepuscolo = prima ora di notte · alba = ultima ora di notte
+  // tramonto/alba/crepuscolo quando adesso e l'ora vicina sono uno di giorno e uno di notte (dato del modello):
+  // tramonto = ultima ora di giorno · crepuscolo = prima ora di notte · alba = prima ora di giorno
   const c = data.current, now = (c.time || '').slice(0,13) + ':00';
   const code = todayCode() ?? c.code;
   if (code == null) return null;
   const i = data.hours.findIndex(x => x.time === now);
   const dd = x => x == null || x.day == null ? null : (x.day === 0 || x.day === false ? 0 : 1);
   const d = c.day === 0 || c.day === false ? 0 : 1, pv = i > 0 ? dd(data.hours[i-1]) : null, nx = i >= 0 ? dd(data.hours[i+1]) : null;
-  // alba: l'ultima ora di notte prima del giorno (il sole sorge in quell'ora), disegnata come cielo di giorno con il sole basso
-  const phase = d && nx === 0 ? 'dusk' : !d && pv === 1 ? 'twi' : !d && nx === 1 ? 'dawn' : null;
+  // giorno/notte dal valore «adesso» di Open-Meteo (ogni 15 minuti): alba = è giorno e l'ora prima era notte
+  const phase = d && nx === 0 ? 'dusk' : !d && pv === 1 ? 'twi' : d && pv === 0 ? 'dawn' : null;
   // altezza del sole: frazione della giornata di luce trascorsa, dall'inizio dell'ora dell'alba alla fine dell'ora del tramonto
   // (ore di giorno/notte del modello) → 0 all'alba, 0,5 a metà giornata, 1 al tramonto
   let sun = null;
@@ -1341,7 +1343,7 @@ function skyNow(){
     const nowT = t(c.time || now);
     if (set > rise) sun = Math.round(Math.min(1, Math.max(0, (nowT - rise) / (set - rise))) * 20) / 20;
   }
-  return {code, day: phase === 'dawn' ? 1 : d, phase, sun};
+  return {code, day: d, phase, sun};
 }
 const sky = (() => {
   const cv = $('sky'), mx = cv.getContext('2d'); let cx = mx; // cx: dove si disegna (il canvas visibile, o un livello durante la dissolvenza)
