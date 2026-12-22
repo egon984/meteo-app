@@ -14,19 +14,6 @@
 <link rel="icon" type="image/png" href="icon-192.png?v=15">
 <link rel="manifest" href="manifest.webmanifest?v=15">
 <script>
-// App sulla Home di iOS con la barra di stato trasparente: iOS può dichiarare uno schermo più basso di quello vero
-// (manca l'altezza della barra di stato) e gli elementi a tutta altezza finirebbero prima del fondo, lasciando una
-// striscia scoperta. Qui si misura quanto manca e lo si aggiunge (--fix). Android e il browser non sono toccati.
-(() => {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!ios || !(navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) return;
-  const r = document.documentElement; r.classList.add('iosapp');
-  const fit = () => {
-    const tall = innerHeight >= innerWidth, sh = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    const miss = sh - innerHeight; r.style.setProperty('--fix', (miss > 0 && miss < 80 ? miss : 0) + 'px');
-  };
-  fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300));
-})();
 if (matchMedia('(pointer: coarse)').matches) {
   for (const e of ['gesturestart','gesturechange','gestureend']) document.addEventListener(e, ev => ev.preventDefault(), {passive:false});
   document.addEventListener('touchmove', ev => { if (ev.touches.length > 1) ev.preventDefault(); }, {passive:false});
@@ -47,8 +34,6 @@ body{font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Seg
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
 #app{position:fixed;top:0;bottom:0;left:0;right:0;max-width:440px;margin:0 auto;overflow:hidden;z-index:3}
-html.iosapp{height:calc(100% + var(--fix, 0px))}
-html.iosapp #app{bottom:auto;height:calc(100% + var(--fix, 0px))}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg);padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
 .screen.on{display:flex}
 .screen.leaving{display:flex!important;pointer-events:none}
@@ -74,7 +59,6 @@ html.iosapp #app{bottom:auto;height:calc(100% + var(--fix, 0px))}
    di stato, e gli elementi a tutta altezza finiscono prima del fondo. Lo sfondo quindi aggiunge quell'altezza. */
 #sky{position:fixed;left:0;top:0;width:100%;height:100%;height:100lvh;z-index:1;pointer-events:none;opacity:0;transition:opacity .9s ease}
 body.anim #sky{opacity:1}
-html.iosapp #sky{height:calc(100% + var(--fix, 0px))}
 /* all'apertura dell'app lo sfondo c'è subito, senza dissolvenza (era un «lampo» dal blu chiaro al cielo) */
 body.init #sky,body.init .screen,body.init,html:has(body.init){transition:none!important}
 /* colore di fondo che segue il cielo animato (fascia di iOS in alto compresa) */
@@ -1530,8 +1514,22 @@ const sky = (() => {
     raf = 0;
     if (!wx || !on() || document.hidden) return;
     if (document.body.classList.contains('sub') && !document.body.classList.contains('skyscr')) { setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 500); return; }
-    frame(now);
+    frame(now); edge(now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
+  }
+  // App sulla Home di iOS con la barra di stato trasparente: iOS disegna l'app solo fino a 797 punti su 844 e nella
+  // striscia che resta in fondo mostra solo il colore di fondo della pagina. Quel colore segue quindi il bordo
+  // inferiore visibile del cielo (campionato ogni 300 ms), così la striscia si confonde con lo sfondo.
+  let edgeT = 0, edgeC = '';
+  function edge(now){
+    if (!iosApp || !W || now - edgeT < 300) return; edgeT = now;
+    try {
+      const y = Math.max(0, Math.min(cv.height, Math.round(Math.min(H, innerHeight) * dpr)) - 2), d = mx.getImageData(0, y, cv.width, 1).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4 * 8) { const a = d[i+3] / 255; r += d[i] * a + 18 * (1 - a); g += d[i+1] * a + 68 * (1 - a); b += d[i+2] * a + 135 * (1 - a); n++; }
+      edgeC = `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})`;
+      if (document.body.classList.contains('anim')) { document.documentElement.style.backgroundColor = edgeC; document.body.style.backgroundColor = edgeC; }
+    } catch {}
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   function set(h){
@@ -1576,7 +1574,8 @@ const sky = (() => {
       return;
     }
     const col = vis ? topColor(wx) : '';
-    document.documentElement.style.backgroundColor = col; document.body.style.backgroundColor = col;
+    const bg = iosApp && vis ? (edgeC || col) : col; // iOS: il fondo segue il bordo inferiore del cielo (edge)
+    document.documentElement.style.backgroundColor = bg; document.body.style.backgroundColor = bg;
     if (meta) meta.setAttribute('content', col || '#124487');
     // iOS legge il colore della barra quando cambia, ma il fondo della pagina ci arriva con una dissolvenza di 0,9 s:
     // a dissolvenza finita il colore viene cambiato di un'inezia e poi rimesso, così iOS lo rilegge già definitivo
@@ -1585,7 +1584,7 @@ const sky = (() => {
     const vis = on() && !!wx;
     tint(vis);
     document.body.classList.toggle('anim', vis);
-    if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
+    if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); edgeT = 0; edge(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
     if (launchOn == null) launchOn = on();
   }
