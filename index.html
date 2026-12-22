@@ -1536,9 +1536,11 @@ const sky = (() => {
         if (document.body.classList.contains('anim')) { document.documentElement.style.backgroundColor = edgeC; document.body.style.backgroundColor = edgeC; }
       } catch {}
     }
-    const g = mx.createLinearGradient(0, y0, 0, vb);
+    // la sfumatura finisce 8 punti prima del bordo: sotto il cielo è tolto del tutto, così ingrandendo il canvas
+    // iOS non mescola l'ultima riga con un velo di cielo (si vedeva una riga sottile dove il cielo è più chiaro)
+    const ye = Math.max(y0 + 1, vb - 8), g = mx.createLinearGradient(0, y0, 0, ye);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(0,0,0,.35)'); g.addColorStop(.75, 'rgba(0,0,0,.92)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-    mx.save(); mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = g; mx.fillRect(0, y0, W, vb - y0); mx.fillStyle = '#000'; if (H > vb) mx.fillRect(0, vb, W, H - vb); mx.restore();
+    mx.save(); mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = g; mx.fillRect(0, y0, W, ye - y0); mx.fillStyle = '#000'; mx.fillRect(0, ye - 1, W, H - ye + 1); mx.restore();
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   function set(h){
