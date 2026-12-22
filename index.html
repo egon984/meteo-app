@@ -1563,7 +1563,19 @@ const sky = (() => {
     const col = vis ? topColor(wx) : '';
     document.documentElement.style.backgroundColor = col; document.body.style.backgroundColor = col;
     if (meta) meta.setAttribute('content', col || '#124487');
+    // iOS legge il colore della barra quando cambia, ma il fondo della pagina ci arriva con una dissolvenza di 0,9 s:
+    // a dissolvenza finita il colore viene cambiato di un'inezia e poi rimesso, così iOS lo rilegge già definitivo
+    if (iosApp && meta) {
+      clearTimeout(poke); const want = col || '#124487';
+      poke = setTimeout(() => {
+        if (meta.getAttribute('content') !== want) return;
+        const m = want.match(/\d+/g), alt = m && m.length >= 3 ? `rgb(${m[0]},${m[1]},${(+m[2] + 1) % 256})` : '#124488';
+        meta.setAttribute('content', alt);
+        requestAnimationFrame(() => requestAnimationFrame(() => meta.setAttribute('content', want)));
+      }, 1000);
+    }
   }
+  let poke = 0;
   function apply(){
     const vis = on() && !!wx;
     tint(vis);
