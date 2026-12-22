@@ -1523,7 +1523,7 @@ const sky = (() => {
   // Quel colore è il colore medio del cielo sopra la sfumatura (campionato ogni 300 ms), e il cielo sfuma verso il basso
   // fino a sparire sul bordo visibile: gocce, fiocchi e stelle svaniscono prima della striscia, che non si vede più.
   let edgeT = 0, edgeC = '';
-  const FADE_B = 60;
+  const FADE_B = 80;
   function bottomFade(now){
     if (!W) return;
     const vb = Math.min(H, innerHeight), y0 = Math.max(0, vb - FADE_B);
