@@ -66,6 +66,11 @@ html,body{transition:background-color .9s ease}
 .screen{transition:background-color .9s ease}
 /* riquadri e pulsanti: anche loro sfumano insieme al cielo quando lo sfondo animato si accende o si spegne */
 .panel,.round,#q,.side,#ptr,.list .hd,#pop{transition:background-color .9s ease}
+/* App iOS: la striscia in fondo mostra solo il fondo della pagina, che sfuma da solo. Sopra, se anche lo schermo sfumasse
+   al blu, le due dissolvenze si sommerebbero e la striscia resterebbe indietro: spegnendo lo sfondo lo schermo resta
+   trasparente per tutta la dissolvenza e diventa blu solo alla fine (sotto è già blu); accendendolo diventa subito trasparente. */
+html.iosapp body:not(.anim) .screen{transition:background-color 0s linear .9s}
+html.iosapp body.anim .screen{transition:none}
 body.init .panel,body.init .round,body.init #q,body.init .side,body.init #ptr,body.init .list .hd{transition:none!important}
 body.anim .screen{background-color:transparent}
 body.anim .screen.over{box-shadow:none}
@@ -1581,6 +1586,7 @@ const sky = (() => {
   // sfumatura in cima va sempre verso quel colore (altrimenti, cambiando città o modello, si rivedeva lo stacco).
   // solo iOS ha questo limite (Android aggiorna il colore della barra in ogni momento)
   const iosApp = standalone && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  if (iosApp) document.documentElement.classList.add('iosapp');
   let band = null; const FIX_BAND = false;
   function tint(vis){
     if (iosApp && FIX_BAND) {
