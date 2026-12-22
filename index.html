@@ -1490,20 +1490,21 @@ const sky = (() => {
     // dissolvenza in attesa (decisa con l'app nascosta o prima che il disegno ripartisse): comincia adesso, al primo fotogramma visibile
     if (fadeT === -1) fadeT = now;
     const p = fadeT ? (now - fadeT) / 1100 : 1;
-    if (p >= 1 || !old) { fadeT = 0; old = null; cx = mx; draw(now, dt); topFade(); return; }
+    if (p >= 1 || !old) { fadeT = 0; old = null; cx = mx; draw(now, dt); topFade(now); return; }
     const a = 1 - p * p * (3 - 2 * p), cur = grab();
     put(old); cx = ox; draw(now, dt); old = grab(); put(cur);
     cx = lx; draw(now, dt); cx = mx;
     mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, cv.width, cv.height);
     mx.globalAlpha = a; mx.drawImage(oldL, 0, 0);
     mx.globalCompositeOperation = 'lighter'; mx.globalAlpha = 1 - a; mx.drawImage(layer, 0, 0);
-    mx.restore(); topFade();
+    mx.restore(); topFade(now);
   }
   // App sulla Home in verticale: la fascia con orario e batteria la colora iOS con il blu dell'app.
   // Lo sfondo sfuma verso l'alto fino a sparire, così al bordo resta lo stesso blu e non si vede il taglio.
   // Solo sul telefono; la sfumatura parte dal nome della località e arriva a zero al bordo superiore.
   let fadeH = 90;
-  function topFade(){
+  function topFade(now){
+    if (iosApp) return bottomFade(now);
     if (!standalone || innerHeight <= innerWidth || !matchMedia('(pointer: coarse)').matches) return;
     const pl = $('placeName').getBoundingClientRect(); if (pl.height) fadeH = Math.max(40, pl.top + pl.height * .5);
     const h = fadeH, g = mx.createLinearGradient(0, 0, 0, h);
@@ -1514,22 +1515,30 @@ const sky = (() => {
     raf = 0;
     if (!wx || !on() || document.hidden) return;
     if (document.body.classList.contains('sub') && !document.body.classList.contains('skyscr')) { setTimeout(() => { if (!raf) raf = requestAnimationFrame(loop); }, 500); return; }
-    frame(now); edge(now);
+    frame(now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
-  // App sulla Home di iOS con la barra di stato trasparente: iOS disegna l'app solo fino a 797 punti su 844 e nella
-  // striscia che resta in fondo mostra solo il colore di fondo della pagina. Quel colore segue quindi il bordo
-  // inferiore visibile del cielo (campionato ogni 300 ms), così la striscia si confonde con lo sfondo.
+  // App sulla Home di iOS con la barra di stato trasparente: in alto si vede il cielo stesso, ma iOS disegna l'app solo
+  // fino a 797 punti su 844 e nella striscia che resta in fondo mostra solo il colore di fondo della pagina.
+  // Quel colore è il colore medio del cielo sopra la sfumatura (campionato ogni 300 ms), e il cielo sfuma verso il basso
+  // fino a sparire sul bordo visibile: gocce, fiocchi e stelle svaniscono prima della striscia, che non si vede più.
   let edgeT = 0, edgeC = '';
-  function edge(now){
-    if (!iosApp || !W || now - edgeT < 300) return; edgeT = now;
-    try {
-      const y = Math.max(0, Math.min(cv.height, Math.round(Math.min(H, innerHeight) * dpr)) - 2), d = mx.getImageData(0, y, cv.width, 1).data;
-      let r = 0, g = 0, b = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4 * 8) { const a = d[i+3] / 255; r += d[i] * a + 18 * (1 - a); g += d[i+1] * a + 68 * (1 - a); b += d[i+2] * a + 135 * (1 - a); n++; }
-      edgeC = `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})`;
-      if (document.body.classList.contains('anim')) { document.documentElement.style.backgroundColor = edgeC; document.body.style.backgroundColor = edgeC; }
-    } catch {}
+  const FADE_B = 110;
+  function bottomFade(now){
+    if (!W) return;
+    const vb = Math.min(H, innerHeight), y0 = Math.max(0, vb - FADE_B);
+    if (now - edgeT >= 300 || !edgeC) { edgeT = now;
+      try {
+        const d = mx.getImageData(0, Math.round(y0 * dpr), cv.width, 1).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4 * 8) { const a = d[i+3] / 255; r += d[i] * a + 18 * (1 - a); g += d[i+1] * a + 68 * (1 - a); b += d[i+2] * a + 135 * (1 - a); n++; }
+        edgeC = `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})`;
+        if (document.body.classList.contains('anim')) { document.documentElement.style.backgroundColor = edgeC; document.body.style.backgroundColor = edgeC; }
+      } catch {}
+    }
+    const g = mx.createLinearGradient(0, y0, 0, vb);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(0,0,0,.35)'); g.addColorStop(.75, 'rgba(0,0,0,.92)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+    mx.save(); mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = g; mx.fillRect(0, y0, W, vb - y0); mx.fillStyle = '#000'; if (H > vb) mx.fillRect(0, vb, W, H - vb); mx.restore();
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   function set(h){
@@ -1584,7 +1593,7 @@ const sky = (() => {
     const vis = on() && !!wx;
     tint(vis);
     document.body.classList.toggle('anim', vis);
-    if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); edgeT = 0; edge(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
+    if (vis) { if (!W) resize(); if (document.body.classList.contains('init')) { last = performance.now(); frame(last); } start(); } // spento o senza dati: lo sfondo sfuma via con l'opacità (CSS), senza cancellarlo di colpo
     const b = $('animBtn'); if (b) { const v = on(); b.setAttribute('aria-checked', v); $('animSw').classList.toggle('on', v); }
     if (launchOn == null) launchOn = on();
   }
