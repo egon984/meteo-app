@@ -66,11 +66,12 @@ html,body{transition:background-color .9s ease}
 .screen{transition:background-color .9s ease}
 /* riquadri e pulsanti: anche loro sfumano insieme al cielo quando lo sfondo animato si accende o si spegne */
 .panel,.round,#q,.side,#ptr,.list .hd,#pop{transition:background-color .9s ease}
-/* App iOS: la striscia in fondo mostra solo il fondo della pagina, che sfuma da solo. Sopra, se anche lo schermo sfumasse
-   al blu, le due dissolvenze si sommerebbero e la striscia resterebbe indietro: spegnendo lo sfondo lo schermo resta
-   trasparente per tutta la dissolvenza e diventa blu solo alla fine (sotto è già blu); accendendolo diventa subito trasparente. */
-html.iosapp body:not(.anim) .screen{transition:background-color 0s linear .9s}
-html.iosapp body.anim .screen{transition:none}
+/* Il fondo della pagina sfuma da solo (fuori dalla colonna dell'app sul computer, nella striscia in fondo su iOS). Se anche
+   lo schermo sfumasse al blu, le due dissolvenze si sommerebbero e la colonna andrebbe più veloce del resto: spegnendo lo
+   sfondo lo schermo resta trasparente per tutta la dissolvenza e diventa blu solo alla fine (sotto è già blu);
+   accendendolo diventa subito trasparente. */
+body:not(.anim) .screen{transition:background-color 0s linear .9s}
+body.anim .screen{transition:none}
 body.init .panel,body.init .round,body.init #q,body.init .side,body.init #ptr,body.init .list .hd{transition:none!important}
 body.anim .screen{background-color:transparent}
 body.anim .screen.over{box-shadow:none}
