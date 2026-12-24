@@ -929,7 +929,7 @@ function renderMain(){
   }
   sky.set(skyNow());
   const c = data.current;
-  const tc = todayCode();
+  const tc = nowCode();
   $('nowIcon').innerHTML = icon(tc, c.day);
   $('nowT').textContent = c.t == null ? '–' : num(c.t) + '°';
   $('desc').textContent = localTime() + DESC(tc);
@@ -983,6 +983,12 @@ function todayCode(){
 // gli altri giorni: media di tutte le ore del giorno (se mancano le ore, il codice del giorno del modello)
 const dayCode = d => hoursCode(dayHours(d.date)) ?? d.code;
 // di notte (dopo il tramonto) sole → luna
+// icona in alto, descrizione e sfondo: l'ora in corso, cioè la prima riga del dettaglio orario (es. alle 11:04 la riga «12»)
+function nowCode(){
+  const now = (data.current.time || '').slice(0,13) + ':00', h = data.hours.find(x => x.time > now);
+  const c = h ? shownCode(h) : null;
+  return c ?? todayCode();
+}
 function todayIcon(){ return icon(todayCode(), data.current.day); }
 function hoursFor(i){
   const d = data.days[i]; if (!d) return [];
@@ -1325,11 +1331,11 @@ function altData(){
   return best;
 }
 function skyNow(){
-  // lo sfondo mostra lo stesso tempo dell'icona in alto (resto della giornata) e lo stesso giorno/notte di adesso;
+  // lo sfondo mostra lo stesso tempo dell'icona in alto (ora in corso) e lo stesso giorno/notte di adesso;
   // tramonto/alba/crepuscolo quando adesso e l'ora vicina sono uno di giorno e uno di notte (dato del modello):
   // tramonto = ultima ora di giorno · crepuscolo = prima ora di notte · alba = prima ora di giorno
   const c = data.current, now = (c.time || '').slice(0,13) + ':00';
-  const code = todayCode() ?? c.code;
+  const code = nowCode() ?? c.code;
   if (code == null) return null;
   const i = data.hours.findIndex(x => x.time === now);
   const dd = x => x == null || x.day == null ? null : (x.day === 0 || x.day === false ? 0 : 1);
