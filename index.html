@@ -832,27 +832,18 @@ function isWindy(hours){
 const FLAG = `<svg class="flag" width="20" height="30" viewBox="0 0 20 30" aria-label="Giornata ventosa"><path d="M2.5 3v25" stroke="#e8eef8" stroke-width="2" stroke-linecap="round"/>
 <g class="sock"><path d="M3.5 4.5 7.5 5.4v7.2l-4 .9Z" fill="#ff6a2b"/><path d="M7.5 5.4l3.6.8v5.6l-3.6.8Z" fill="#f4f6fa"/><path d="M11.1 6.2l3.4.8v4l-3.4.8Z" fill="#ff6a2b"/><path d="M14.5 7l3.2.7v2.6l-3.2.7Z" fill="#f4f6fa"/></g></svg>`;
 const hoursRain = hours => Math.round(hours.reduce((a, h) => a + ((h.rain || 0) >= .1 ? h.rain : 0), 0) * 10) / 10;
+// simbolo di un periodo (ore restanti di oggi, o le 24 ore di un giorno): il simbolo orario che compare più volte,
+// lo stesso del dettaglio orario; a parità vince il più severo (codice più alto). Acqua solo se c'è anche la provetta:
+// se vince un simbolo con precipitazioni ma la pioggia prevalente è «assenti», vince il simbolo asciutto più frequente.
 function hoursCode(hours){
-  if (!hours.length) return null;
-  // acqua nell'icona solo se c'è anche la provetta: la pioggia prevalente (fascia oraria che dura di più) non è l'asciutto
+  const codes = hours.map(shownCode).filter(c => c != null);
+  if (!codes.length) return null;
+  const n = new Map(); codes.forEach(c => n.set(c, (n.get(c) || 0) + 1));
+  const rank = [...n].sort((x, y) => y[1] - x[1] || y[0] - x[0]);
+  let best = rank[0][0];
   const prev = prevalentRain(hours);
-  if (prev != null) {
-    if (prev > 0) return byMm(precipType(hours) ?? precipFromAmounts(hours.filter(h => (h.rain || 0) >= .1)), prev);
-    const lit = hours.filter(h => h.day === 1 || h.day === true), pool = lit.length ? lit : hours;
-    const cl = pool.map(h => h.cloud).filter(x => x != null);
-    return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
-  }
-  const tot = hoursRain(hours);
-  if (tot >= 1) return precipType(hours) ?? precipFromAmounts(hours);
-  // ore di luce (secondo il dato is_day del modello); se non ce ne sono (es. Oggi dopo il tramonto), quelle di notte
-  const lit = hours.filter(h => h.day === 1 || h.day === true), pool = lit.length ? lit : hours;
-  // sotto 1 mm: se almeno metà di quelle ore ha un codice di precipitazione, l'icona è quella (es. pioggerella tutto il giorno con 0,02 mm l'ora)
-  const wet = pool.filter(h => isPrecip(h.code));
-  if (wet.length && wet.length * 2 >= pool.length) {
-    return topCode(wet);
-  }
-  const cl = pool.map(h => h.cloud).filter(x => x != null);
-  return cl.length ? oktaCode(cl.reduce((a, x) => a + x, 0) / cl.length) : null;
+  if (isPrecip(best) && prev != null && !(prev >= .1)) { const dry = rank.find(([c]) => !isPrecip(c)); if (dry) best = dry[0]; }
+  return best;
 }
 // esiti per l'attendibilità: sole o variabile (0–2) · coperto o nebbia (3, 45, 48) · precipitazioni
 const groupOf = c => c == null ? null : isPrecip(c) ? 'p' : c <= 2 ? 'v' : 'c';
