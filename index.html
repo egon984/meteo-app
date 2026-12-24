@@ -1031,9 +1031,9 @@ function renderFavs(){
 }
 function mdlLabel(){ return esc(modelName(model)) + (store.get('stars', []).includes(model) ? '<span class="st">★</span>' : '') + (AI.includes(model) ? '<span class="ia">IA</span>' : ''); }
 // ✓ = modello predefinito (quello salvato); il modello raggiunto con lo swipe è solo «in uso ora»
-// preferiti (★) nell'ordine scelto a mano dall'utente (chiave «order»; i nuovi vanno in fondo)
+// «In primo piano»: preferiti (★) e modello predefinito (✓), nell'ordine scelto a mano (chiave «order»; i nuovi in fondo)
 function favOrder(){
-  const ids = [...new Set(store.get('stars', []))], o = store.get('order', []);
+  const ids = [...new Set([...store.get('stars', []), store.get('model', 'smart')])], o = store.get('order', []);
   const pos = id => { const i = o.indexOf(id); return i < 0 ? 1e6 + ids.indexOf(id) : i; };
   return ids.sort((a, b) => pos(a) - pos(b));
 }
@@ -1046,10 +1046,10 @@ function renderModels(){
     const on = stars.includes(id);
     return `<div class="mrow"><button class="mm" data-model="${id}"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}${now ? '<br>' + now : ''}</span>${id===pref ? '<span class="ck" title="Predefinito">✓</span>' : ''}</button><button class="star${on ? ' on' : ''}" data-star="${id}" aria-pressed="${on}" aria-label="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}: ${esc(name)}">${on ? '★' : '☆'}</button></div>`;
   };
-  const fav = favOrder().filter(id => id !== model).map(id => all.find(m => m[0] === id)).filter(Boolean), cur = all.find(m => m[0] === model);
+  const ord = favOrder(), fav = ord.map(id => all.find(m => m[0] === id)).filter(Boolean), cur = ord.includes(model) ? null : all.find(m => m[0] === model);
   // riga dei preferiti con la maniglia per riordinarli trascinando
   const frow = m => row(m).replace('<div class="mrow">', `<div class="mrow" data-fav="${m[0]}">`).replace(/<\/div>$/, '<span class="grip" aria-label="Trascina per riordinare">≡</span></div>');
-  // «In primo piano»: prima il modello in uso, poi i preferiti (★) nell'ordine scelto
+  // «In primo piano»: in cima il modello in uso solo per questa volta (se non è già nella sezione), poi preferiti e predefinito, riordinabili
   $('modelList').innerHTML = `<div class="hd">In primo piano</div>` + (cur ? row(cur) : '') + fav.map(frow).join('') +
     MODELS.map(([g, list]) => (g ? `<div class="hd">${esc(g)}</div>` : '<div class="hd">Tutti i modelli</div>') + list.map(row).join('')).join('');
 }
@@ -1230,9 +1230,7 @@ $('modelList').addEventListener('pointerdown', e => {
   const up = () => {
     g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
     r.classList.remove('drag'); r.style.transform = '';
-    const vis = [...box.querySelectorAll('[data-fav]')].map(x => x.dataset.fav), full = favOrder(), at = full.indexOf(model);
-    if (at >= 0) vis.splice(Math.min(at, vis.length), 0, model); // il modello in uso (in cima) mantiene il suo posto tra i preferiti
-    store.set('order', vis);
+    store.set('order', [...box.querySelectorAll('[data-fav]')].map(x => x.dataset.fav));
     renderModels();
   };
   g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
@@ -1310,7 +1308,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
   const sc = $('mainScroll'), list = $('days');
   // lo swipe scorre tutti: prima i preferiti (★), poi il predefinito, Best match, Smart, i modelli IA e quelli di Smart
   // stesso ordine dell'elenco dei modelli: prima i preferiti (★) nell'ordine in cui compaiono lì, poi gli altri
-  const cycle = () => [...new Set([...favOrder(), store.get('model', 'smart'), 'best_match', 'smart', ...AI, ...SMART])];
+  const cycle = () => [...new Set([...favOrder(), 'best_match', 'smart', ...AI, ...SMART])];
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
