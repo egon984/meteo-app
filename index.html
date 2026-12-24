@@ -1246,8 +1246,9 @@ $('modelList').addEventListener('click', e => {
     return;
   }
   const b = e.target.closest('[data-model]'); if (!b) return;
-  selectModel(b.dataset.model); renderModels();
-  setTimeout(home, 180);
+  // si resta nell'elenco (si torna indietro con «Indietro»); la lista non salta
+  const sc = $('models').querySelector('.scroll'), y = sc.scrollTop, h = sc.scrollHeight;
+  selectModel(b.dataset.model); renderModels(); sc.scrollTop = y + (sc.scrollHeight - h);
 });
 const scrim = $('scrim');
 function closePop(){ scrim.classList.add('closing'); setTimeout(() => scrim.classList.remove('on','closing'), 130); }
