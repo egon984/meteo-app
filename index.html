@@ -1307,8 +1307,8 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
   // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
   const sc = $('mainScroll'), list = $('days');
   // stesso ordine dell'elenco dei modelli: prima i preferiti (★) nell'ordine in cui compaiono lì, poi gli altri
-  // frecce e swipe scorrono i preferiti nel loro ordine (tutti i modelli se i preferiti sono meno di due)
-  const cycle = () => { const f = favOrder(); return f.length >= 2 ? f : [...new Set([...f, 'best_match', 'smart', ...AI, ...SMART])]; };
+  // frecce e swipe: prima i preferiti nel loro ordine, poi tutti gli altri modelli nell'ordine dell'elenco
+  const cycle = () => [...new Set([...favOrder(), ...MODELS.flatMap(([, l]) => l.map(m => m[0]))])];
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
