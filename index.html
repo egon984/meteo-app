@@ -249,7 +249,8 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 .list .ck{color:#7fb0ff;font-size:20px;font-weight:700;flex:none}
 .list .now{font-size:12px;color:#ffd21f}
 .mrow{display:flex;align-items:center;border-bottom:1px solid var(--line)}
-.list .mrow>button{border-bottom:0}
+.list .mrow>button,.list .mrow>.mm{border-bottom:0}
+.list .mrow .mm{cursor:default;user-select:none;-webkit-user-select:none}
 .list .mrow .mm{flex:1;width:auto;padding-right:2px}
 .list .mrow .star{width:50px;flex:none;justify-content:center;padding:0;font-size:24px;color:#7083a6}
 .list .mrow .star.on{color:#ffd21f}
@@ -1045,7 +1046,7 @@ function renderModels(){
   const row = ([id, name, sub]) => {
     const now = '';
     const on = stars.includes(id);
-    return `<div class="mrow"><button class="mm" data-model="${id}"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}${now ? '<br>' + now : ''}</span></button><button class="star${on ? ' on' : ''}" data-star="${id}" aria-pressed="${on}" aria-label="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}: ${esc(name)}">${on ? '★' : '☆'}</button></div>`;
+    return `<div class="mrow"><div class="item mm"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}${now ? '<br>' + now : ''}</span></div><button class="star${on ? ' on' : ''}" data-star="${id}" aria-pressed="${on}" aria-label="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}: ${esc(name)}">${on ? '★' : '☆'}</button></div>`;
   };
   const ord = favOrder(), fav = ord.map(id => all.find(m => m[0] === id)).filter(Boolean), cur = null;
   // riga dei preferiti con la maniglia per riordinarli trascinando
@@ -1246,13 +1247,7 @@ $('modelList').addEventListener('click', e => {
     renderModels(); sc.scrollTop = y + (sc.scrollHeight - h); // la lista non salta quando cambia il gruppo dei preferiti
     return;
   }
-  const b = e.target.closest('[data-model]'); if (!b) return;
-  // si resta nell'elenco (si torna indietro con «Indietro»); la lista non salta
-  const sc = $('models').querySelector('.scroll'), y = sc.scrollTop, h = sc.scrollHeight;
-  // toccare un modello lo rende un preferito (stella), e basta
-  const id = b.dataset.model, sl = store.get('stars', []); if (sl.includes(id)) return;
-  sl.push(id); store.set('stars', sl); $('mdlName').innerHTML = mdlLabel();
-  renderModels(); sc.scrollTop = y + (sc.scrollHeight - h);
+  // fuori dalla stellina il tocco non fa niente
 });
 const scrim = $('scrim');
 function closePop(){ scrim.classList.add('closing'); setTimeout(() => scrim.classList.remove('on','closing'), 130); }
