@@ -274,7 +274,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
     <div class="ttl"><b>Modello</b></div>
   </div>
   <div class="scroll"><div class="panel list" id="modelList"></div>
-    <p class="note">La spunta indica il modello predefinito, quello che l'app usa ogni volta che si apre; lo scorrimento di lato lo cambia solo temporaneamente. Con la stellina metti un modello tra i preferiti: compare in cima all'elenco e lo scorrimento di lato lo propone per primo, dopo il predefinito. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli che coprono la località: nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, MeteoSwiss), più avanti ECMWF. I modelli di intelligenza artificiale (AIFS, AIGFS) pesano poco oggi e domani e sempre di più nei giorni successivi. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
+    <p class="note">Toccando un modello lo vedi subito e lo aggiungi ai preferiti; la spunta indica quello in uso, che l'app riapre la volta dopo. I preferiti stanno in cima all'elenco: trascinando ≡ li metti nell'ordine che vuoi, e lo scorrimento di lato e le frecce passano dall'uno all'altro in quell'ordine. Con la stellina togli o rimetti un modello tra i preferiti. «Best match» è il modello che usa Mousam: Open-Meteo sceglie e unisce da solo i modelli migliori per la località. «Smart» fa una media pesata, ora per ora, dei principali modelli che coprono la località: nei primi due o tre giorni pesano di più i modelli locali ad alta risoluzione (ICON 2I, MeteoSwiss), più avanti ECMWF. I modelli di intelligenza artificiale (AIFS, AIGFS) pesano poco oggi e domani e sempre di più nei giorni successivi. I modelli locali hanno pochi giorni di previsione e coprono solo la loro zona.</p>
   </div>
 </section>
 
@@ -313,7 +313,7 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
     <div class="panel" id="syncBox"></div>
     <div class="hd2">Copia delle preferenze</div>
     <div class="panel">
-      <button class="act" id="prefExport"><span>Esporta le preferenze<small>Salva un file con località preferite, modello predefinito, modelli con la stellina, icone e sfondo scelti</small></span></button>
+      <button class="act" id="prefExport"><span>Esporta le preferenze<small>Salva un file con località preferite, modello in uso, modelli preferiti e il loro ordine, icone e sfondo scelti</small></span></button>
       <button class="act" id="prefImport"><span>Importa le preferenze<small>Carica un file esportato prima: sostituisce le preferenze attuali</small></span></button>
     </div>
     <input type="file" id="prefFile" accept=".json,application/json" hidden>
@@ -1030,27 +1030,28 @@ function renderFavs(){
     `<button class="act" data-search>Cerca un'altra località…</button>`;
 }
 function mdlLabel(){ return esc(modelName(model)) + (store.get('stars', []).includes(model) ? '<span class="st">★</span>' : '') + (AI.includes(model) ? '<span class="ia">IA</span>' : ''); }
-// ✓ = modello predefinito (quello salvato); il modello raggiunto con lo swipe è solo «in uso ora»
-// «In primo piano»: preferiti (★) e modello predefinito (✓), nell'ordine scelto a mano (chiave «order»; i nuovi in fondo)
+// ✓ = modello in uso (anche l'ultimo usato, che l'app riapre)
+// preferiti (★), nell'ordine scelto a mano (chiave «order»; i nuovi in fondo). Non c'è più un modello predefinito:
+// l'app riapre l'ultimo modello usato (chiave «model»)
 function favOrder(){
-  const ids = [...new Set([...store.get('stars', []), store.get('model', 'smart')])], o = store.get('order', []);
+  const ids = [...new Set(store.get('stars', []))], o = store.get('order', []);
   const pos = id => { const i = o.indexOf(id); return i < 0 ? 1e6 + ids.indexOf(id) : i; };
   return ids.sort((a, b) => pos(a) - pos(b));
 }
 // ★ = modello preferito: i preferiti stanno in cima e sono quelli tra cui scorre lo swipe
 function renderModels(){
-  const pref = store.get('model', 'smart'), stars = store.get('stars', []);
+  const stars = store.get('stars', []);
   const all = MODELS.flatMap(([, l]) => l);
   const row = ([id, name, sub]) => {
-    const now = id === model && model !== pref ? '<span class="now">In uso ora, solo per questa volta</span>' : '';
+    const now = id === model && !stars.includes(id) ? '<span class="now">In uso, non tra i preferiti</span>' : '';
     const on = stars.includes(id);
-    return `<div class="mrow"><button class="mm" data-model="${id}"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}${now ? '<br>' + now : ''}</span>${id===pref ? '<span class="ck" title="Predefinito">✓</span>' : ''}</button><button class="star${on ? ' on' : ''}" data-star="${id}" aria-pressed="${on}" aria-label="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}: ${esc(name)}">${on ? '★' : '☆'}</button></div>`;
+    return `<div class="mrow"><button class="mm" data-model="${id}"><span class="grow"><span class="nm">${esc(name)}${AI.includes(id) ? '<span class="ia">IA</span>' : ''}</span>${sub ? `<br><span class="sub">${esc(sub)}</span>` : ''}${now ? '<br>' + now : ''}</span>${id===model ? '<span class="ck" title="In uso">✓</span>' : ''}</button><button class="star${on ? ' on' : ''}" data-star="${id}" aria-pressed="${on}" aria-label="${on ? 'Togli dai preferiti' : 'Aggiungi ai preferiti'}: ${esc(name)}">${on ? '★' : '☆'}</button></div>`;
   };
   const ord = favOrder(), fav = ord.map(id => all.find(m => m[0] === id)).filter(Boolean), cur = ord.includes(model) ? null : all.find(m => m[0] === model);
   // riga dei preferiti con la maniglia per riordinarli trascinando
   const frow = m => row(m).replace('<div class="mrow">', `<div class="mrow" data-fav="${m[0]}">`).replace(/<\/div>$/, '<span class="grip" aria-label="Trascina per riordinare">≡</span></div>');
-  // «In primo piano»: in cima il modello in uso solo per questa volta (se non è già nella sezione), poi preferiti e predefinito, riordinabili
-  $('modelList').innerHTML = `<div class="hd">In primo piano</div>` + (cur ? row(cur) : '') + fav.map(frow).join('') +
+  // «Preferiti»: in cima il modello in uso se non è tra i preferiti, poi i preferiti, riordinabili
+  $('modelList').innerHTML = `<div class="hd">Preferiti</div>` + (cur ? row(cur) : '') + fav.map(frow).join('') +
     MODELS.map(([g, list]) => (g ? `<div class="hd">${esc(g)}</div>` : '<div class="hd">Tutti i modelli</div>') + list.map(row).join('')).join('');
 }
 
@@ -1207,8 +1208,8 @@ scrim2.addEventListener('click', e => {
   else if (b.dataset.fav != null) setPlace(favs[+b.dataset.fav]);
 });
 // keep = false: scelta temporanea (swipe), alla riapertura torna il modello preferito
-function selectModel(id, keep = true){
-  model = id; if (keep) store.set('model', model);
+function selectModel(id){
+  model = id; store.set('model', model); // l'app riapre l'ultimo modello usato
   const cached = store.get('data.'+key(place)+'.'+model, null);
   if (cached) { data = cached; renderMain(); }
   $('mdlName').innerHTML = mdlLabel();
@@ -1248,7 +1249,9 @@ $('modelList').addEventListener('click', e => {
   const b = e.target.closest('[data-model]'); if (!b) return;
   // si resta nell'elenco (si torna indietro con «Indietro»); la lista non salta
   const sc = $('models').querySelector('.scroll'), y = sc.scrollTop, h = sc.scrollHeight;
-  selectModel(b.dataset.model); renderModels(); sc.scrollTop = y + (sc.scrollHeight - h);
+  // toccare un modello lo rende un preferito (e lo mostra)
+  const id = b.dataset.model, sl = store.get('stars', []); if (!sl.includes(id)) { sl.push(id); store.set('stars', sl); }
+  selectModel(id); renderModels(); sc.scrollTop = y + (sc.scrollHeight - h);
 });
 const scrim = $('scrim');
 function closePop(){ scrim.classList.add('closing'); setTimeout(() => scrim.classList.remove('on','closing'), 130); }
@@ -1306,9 +1309,9 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 {
   // si scorre tra «Smart» e i modelli che usa (i principali), non tra tutti
   const sc = $('mainScroll'), list = $('days');
-  // lo swipe scorre tutti: prima i preferiti (★), poi il predefinito, Best match, Smart, i modelli IA e quelli di Smart
   // stesso ordine dell'elenco dei modelli: prima i preferiti (★) nell'ordine in cui compaiono lì, poi gli altri
-  const cycle = () => [...new Set([...favOrder(), 'best_match', 'smart', ...AI, ...SMART])];
+  // frecce e swipe scorrono i preferiti nel loro ordine (tutti i modelli se i preferiti sono meno di due)
+  const cycle = () => { const f = favOrder(); return f.length >= 2 ? f : [...new Set([...f, 'best_match', 'smart', ...AI, ...SMART])]; };
   let x0 = null, y0 = 0, dx = 0, horiz = false;
   const move = (x, ms) => { list.style.transition = ms ? `transform ${ms}ms var(--ease), opacity ${ms}ms` : 'none'; list.style.transform = x ? `translateX(${x}px)` : ''; list.style.opacity = x ? Math.max(.3, 1 - Math.abs(x)/innerWidth) : ''; };
   sc.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = false; }, {passive:true});
@@ -1330,7 +1333,7 @@ setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
     const ALL = cycle(), i = ALL.indexOf(model), next = i < 0 ? ALL[dir > 0 ? 0 : ALL.length - 1] : ALL[(i + dir + ALL.length) % ALL.length];
     move(-dir * w, 160);
     setTimeout(() => {
-      selectModel(next, false);
+      selectModel(next);
       move(dir * w); requestAnimationFrame(() => requestAnimationFrame(() => move(0, 220)));
     }, 160);
   }
@@ -1891,7 +1894,7 @@ const sync = (() => {
         <button class="act" data-sync="cancel">Annulla</button>`;
     } else {
       prepare();
-      box.innerHTML = `<button class="act" data-sync="on"><span>Collega Dropbox<small>Località preferite, modello predefinito, stelline, icone e sfondo uguali su tutti i dispositivi</small></span></button>`;
+      box.innerHTML = `<button class="act" data-sync="on"><span>Collega Dropbox<small>Località preferite, modello in uso, modelli preferiti, icone e sfondo uguali su tutti i dispositivi</small></span></button>`;
     }
   }
   $('syncBox').addEventListener('click', async e => {
