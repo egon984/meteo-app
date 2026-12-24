@@ -945,10 +945,11 @@ function renderMain(){
     // provetta del giorno = pioggia prevalente: la fascia oraria che dura di più (ore del dettaglio, per Oggi solo quelle restanti)
     const dh = dayHours(d.date).filter(h => h.rain != null);
     if (dh.length && idx > 0) rain = prevalentRain(dh);
-    let windy = idx > 0 && isWindy(dayHours(d.date)), rel = d.rel;
+    let windy = idx > 0 && isWindy(dayHours(d.date)), rel = d.rel, nRest = 0;
     if (idx === 0) {
       const now = (data.current.time || '').slice(0,13) + ':00', rest = dayHours(d.date).filter(h => h.time > now);
       // attendibilità di Oggi: con meno di 3 ore restanti il confronto tra i modelli non è significativo → trattino
+      nRest = rest.length;
       if (rest.length < 3) rel = '–';
       if (rest.length) {
         rain = prevalentRain(rest); windy = isWindy(rest);
@@ -960,7 +961,7 @@ function renderMain(){
     return `<button data-day="${idx}">
       ${data.model === 'smart' ? `<span class="rel${typeof rel === 'number' && rel<60 ? ' low':''}">${rel==null ? '' : typeof rel === 'number' ? rel+'%' : rel}</span>` : ''}
       ${idx === 0 ? todayIcon(d) : icon(dayCode(d), 1)}
-      <span class="day">${idx===0 ? 'Oggi' : esc(dayLabel(d.date))}</span>
+      <span class="day">${idx===0 ? (nRest > 1 ? `Prossime ${nRest} ore` : nRest === 1 ? 'Prossima ora' : 'Oggi') : esc(dayLabel(d.date))}</span>
       <span class="tw"><span>${windy ? FLAG : ''}</span><span>${wet ? tube(rain, 5, 13, 38) : ''}</span></span>
       <span class="mn">${Math.round(tmin)}°</span><span class="mx">${Math.round(tmax)}°</span></button>`;
   }).join('') + (valid.length > 7 ? `<button class="more" data-more>${cut ? 'Mostra più giorni' : 'Mostra meno giorni'}</button>` : '') || `<div class="note">Il modello «${esc(modelName(data.model))}» non ha dati per questa località. Scegline un altro toccando «Modello» qui sopra o scorrendo di lato.</div>`;
