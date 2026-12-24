@@ -136,6 +136,8 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 #main header{position:relative;height:172px;flex:none}
 #upd{position:absolute;left:24px;top:6px;height:44px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;line-height:1;font-size:14px;color:#c9d3e6;padding:1px 0 0}
 #upd b{font-size:26px;line-height:.9;color:#fff;font-weight:600;letter-spacing:-.2px}
+/* ultimo aggiornamento di oltre 15 minuti fa: scritta gialla */
+#upd.old,#upd.old b{color:#ffd21f}
 #pill{position:absolute;right:12px;top:6px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:15px;padding:0 16.4px 0 13.6px}  /* un po' a sinistra: in alto il cuore è stretto e a occhio sembrava più lontano dal bordo dei puntini */
 #pill button{height:40px;display:grid;place-items:center}
 #btnFav svg{width:25px;height:23px}
@@ -925,7 +927,7 @@ function renderMain(){
   $('nowT').textContent = c.t == null ? '–' : num(c.t) + '°';
   $('desc').textContent = localTime() + DESC(tc);
   $('mdlName').innerHTML = mdlLabel();
-  $('upd').innerHTML = `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`;
+  $('upd').innerHTML = `Aggiornato<b>${new Date(data.fetched).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</b>`; markOld();
   const valid = data.days.filter(d => d.tmax != null);
   $('days').classList.toggle('withRel', data.model === 'smart');
   const cut = !moreDays && valid.length > 7;
@@ -1227,6 +1229,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (scrim2.classLis
 // Aggiornamento automatico ogni 10 minuti (solo con l'app aperta e visibile; al ritorno se sono passati)
 const EVERY = 10*60000;
 const stale = () => !data || Date.now() - data.fetched >= EVERY;
+// «Aggiornato HH:MM» in giallo quando i dati hanno più di 15 minuti (controllato ogni 15 s e quando l'app torna visibile)
+const markOld = () => { const e = $('upd'); if (e) e.classList.toggle('old', !!(data && data.fetched && e.textContent && Date.now() - data.fetched > 15*60000)); };
+setInterval(markOld, 15000); document.addEventListener('visibilitychange', markOld);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && stale()) refresh(); });
 setInterval(() => { if (!document.hidden && stale()) refresh(); }, 30000);
 
