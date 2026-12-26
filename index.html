@@ -457,7 +457,9 @@ const store = {
     }
   },
 };
-let place = store.get('place', DEFAULT_PLACE);
+// prima apertura (nessuna località salvata): la località si cerca all'avvio (firstPlace), intanto un segnaposto
+const FIRST = !store.get('place', null);
+let place = FIRST ? {...DEFAULT_PLACE, name:'Cerco la posizione…', sub:''} : store.get('place', DEFAULT_PLACE);
 let favs = store.get('favs', [DEFAULT_PLACE]);
 let model = store.get('model', 'smart');
 {
@@ -1976,8 +1978,26 @@ try {
   }
 } catch {}
 
+// prima apertura dopo l'installazione: posizione del telefono (GPS, con permesso); se negata o non disponibile,
+// posizione approssimata dall'indirizzo IP (GeoJS); se anche questa manca, Dolceacqua
+async function firstPlace(){
+  const done = async (lat, lon, name, sub) => { const nm = await placeName(lat, lon); setPlace({name: nm?.name || name, sub: nm?.sub || sub, lat, lon}); };
+  const gps = await new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), {timeout:15000, maximumAge:600000});
+  });
+  if (gps) return done(+gps.latitude.toFixed(4), +gps.longitude.toFixed(4), 'La mia posizione', 'Posizione attuale');
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
+    const j = await (await fetch('https://get.geojs.io/v1/ip/geo.json', {signal: ctl.signal})).json();
+    const lat = +(+j.latitude).toFixed(4), lon = +(+j.longitude).toFixed(4);
+    if (isFinite(lat) && isFinite(lon) && (lat || lon)) return done(lat, lon, j.city || 'Posizione dalla rete', [j.region, j.country].filter(Boolean).join(', '));
+  } catch {}
+  setPlace(DEFAULT_PLACE);
+}
+
 renderMain();
-refresh();
+if (FIRST) firstPlace(); else refresh();
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('init')));
 }
 </script>
