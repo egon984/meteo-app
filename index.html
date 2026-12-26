@@ -394,7 +394,8 @@ body.anim .hd2{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
 {
 // ---------- Impostazioni ----------
 const VERSION_FALLBACK = 'meteo-v1';
-const DEFAULT_PLACE = {name:'Dolceacqua', sub:'Liguria, Italia', lat:43.8492, lon:7.6206};
+// nessuna località scelta (prima apertura senza posizione): niente dati finché l'utente non ne cerca una
+const DEFAULT_PLACE = {name:'Scegli una località', sub:'', lat:null, lon:null, none:true};
 const API = 'https://api.open-meteo.com/v1/forecast';
 const AQ_API = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -459,8 +460,8 @@ const store = {
 };
 // prima apertura (nessuna località salvata): la località si cerca all'avvio (firstPlace), intanto un segnaposto
 const FIRST = !store.get('place', null);
-let place = FIRST ? {...DEFAULT_PLACE, name:'Cerco la posizione…', sub:''} : store.get('place', DEFAULT_PLACE);
-let favs = store.get('favs', [DEFAULT_PLACE]);
+let place = FIRST ? {...DEFAULT_PLACE, name:'Cerco la posizione…'} : store.get('place', DEFAULT_PLACE);
+let favs = store.get('favs', []);
 let model = store.get('model', 'smart');
 {
   const ids = new Set(MODELS.flatMap(([, l]) => l.map(m => m[0])));
@@ -1060,7 +1061,7 @@ function renderModels(){
 // ---------- Caricamento ----------
 let busy = 0, inFlight = null;
 // force: nuova località o nuovo modello, non si può riusare l'aggiornamento in corso
-function refresh(force){ if (inFlight && !force) return inFlight; const r = doRefresh(); inFlight = r.finally(() => { if (inFlight === r2) inFlight = null; }); const r2 = inFlight; return r2; }
+function refresh(force){ if (place.none) return Promise.resolve(); if (inFlight && !force) return inFlight; const r = doRefresh(); inFlight = r.finally(() => { if (inFlight === r2) inFlight = null; }); const r2 = inFlight; return r2; }
 async function doRefresh(){
   // località e modello fissati all'inizio: se nel frattempo cambiano, il risultato non va confuso
   const p = place, mdl = model, my = ++busy;
@@ -1979,7 +1980,7 @@ try {
 } catch {}
 
 // prima apertura dopo l'installazione: posizione del telefono (GPS, con permesso); se negata o non disponibile,
-// posizione approssimata dall'indirizzo IP (GeoJS); se anche questa manca, Dolceacqua
+// posizione approssimata dall'indirizzo IP (GeoJS); se anche questa manca, si apre la ricerca
 async function firstPlace(){
   const done = async (lat, lon, name, sub) => { const nm = await placeName(lat, lon); setPlace({name: nm?.name || name, sub: nm?.sub || sub, lat, lon}); };
   const gps = await new Promise(res => {
@@ -1993,7 +1994,10 @@ async function firstPlace(){
     const lat = +(+j.latitude).toFixed(4), lon = +(+j.longitude).toFixed(4);
     if (isFinite(lat) && isFinite(lon) && (lat || lon)) return done(lat, lon, j.city || 'Posizione dalla rete', [j.region, j.country].filter(Boolean).join(', '));
   } catch {}
-  setPlace(DEFAULT_PLACE);
+  // né GPS né rete: nessuna località; l'utente la sceglie con la ricerca
+  place = DEFAULT_PLACE; renderMain();
+  const m = $('msg'); m.style.display = 'block'; m.textContent = 'Non riesco a trovare la tua posizione. Cerca una città toccando la lente accanto al nome.';
+  go('search');
 }
 
 renderMain();
