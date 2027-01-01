@@ -1572,15 +1572,33 @@ const sky = (() => {
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
   // App sulla Home di iOS con la barra di stato trasparente: in alto si vede il cielo stesso, ma iOS disegna l'app solo
-  // fino a 797 punti su 844 e nella striscia che resta in fondo mostra solo il colore di fondo della pagina, che iOS
-  // a volte non ridisegna. Per questo la striscia resta sempre nera e il cielo sfuma verso il nero negli ultimi FADE_B
-  // punti (nero pieno dagli ultimi 8): gocce, fiocchi e stelle svaniscono prima della striscia.
-  const FADE_B = 80, EDGE = '#000';
-  function bottomFade(){
+  // fino a 797 punti su 844 e nella striscia che resta in fondo mostra solo il colore di fondo della pagina.
+  // Quel colore è il colore medio del cielo sopra la sfumatura (campionato ogni 300 ms), e il cielo sfuma verso il basso
+  // fino a sparire sul bordo visibile: gocce, fiocchi e stelle svaniscono prima della striscia, che non si vede più.
+  let edgeT = 0, edgeC = '', wasXf = false;
+  const FADE_B = 80;
+  function bottomFade(now){
     if (!W) return;
-    const vb = Math.min(H, innerHeight), y0 = Math.max(0, vb - FADE_B), ye = Math.max(y0 + 1, vb - 8), g = mx.createLinearGradient(0, y0, 0, ye);
+    const vb = Math.min(H, innerHeight), y0 = Math.max(0, vb - FADE_B);
+    // durante la dissolvenza tra due cieli (cambio di città, modello, ora) il colore si campiona a ogni fotogramma e si
+    // applica senza la transizione CSS, così la striscia va allo stesso passo del cielo; altrimenti ogni 300 ms, sfumato
+    const xf = !!(fadeT && old), st = xf || wasXf ? 'none' : ''; // anche il fotogramma finale, senza transizione
+    if (document.documentElement.style.transition !== st) document.documentElement.style.transition = document.body.style.transition = st;
+    if (xf || wasXf || now - edgeT >= 300 || !edgeC) { edgeT = now;
+      try {
+        const d = mx.getImageData(0, Math.round(y0 * dpr), cv.width, 1).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4 * 8) { const a = d[i+3] / 255; r += d[i] * a + 18 * (1 - a); g += d[i+1] * a + 68 * (1 - a); b += d[i+2] * a + 135 * (1 - a); n++; }
+        edgeC = `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})`;
+        if (document.body.classList.contains('anim')) { document.documentElement.style.backgroundColor = edgeC; document.body.style.backgroundColor = edgeC; }
+      } catch {}
+    }
+    wasXf = xf;
+    // la sfumatura finisce 8 punti prima del bordo: sotto il cielo è tolto del tutto, così ingrandendo il canvas
+    // iOS non mescola l'ultima riga con un velo di cielo (si vedeva una riga sottile dove il cielo è più chiaro)
+    const ye = Math.max(y0 + 1, vb - 8), g = mx.createLinearGradient(0, y0, 0, ye);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(0,0,0,.35)'); g.addColorStop(.75, 'rgba(0,0,0,.92)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-    mx.save(); mx.fillStyle = g; mx.fillRect(0, y0, W, ye - y0); mx.fillStyle = EDGE; mx.fillRect(0, ye - 1, W, H - ye + 1); mx.restore();
+    mx.save(); mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = g; mx.fillRect(0, y0, W, ye - y0); mx.fillStyle = '#000'; mx.fillRect(0, ye - 1, W, H - ye + 1); mx.restore();
   }
   const start = () => { if (!raf && wx && on()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   function set(h){
@@ -1626,7 +1644,7 @@ const sky = (() => {
       return;
     }
     const col = vis ? topColor(wx) : '';
-    const bg = iosApp && vis ? EDGE : col; // iOS: striscia in fondo sempre nera (vedi bottomFade)
+    const bg = iosApp && vis ? (edgeC || col) : col; // iOS: il fondo segue il bordo inferiore del cielo (edge)
     document.documentElement.style.backgroundColor = bg; document.body.style.backgroundColor = bg;
     if (meta) meta.setAttribute('content', col || '#124487');
     // iOS legge il colore della barra quando cambia, ma il fondo della pagina ci arriva con una dissolvenza di 0,9 s:
