@@ -884,7 +884,8 @@ function smartData(r){
     // = peso dei modelli d'accordo con l'esito più votato ÷ peso dei modelli di Smart che hanno dati quel giorno.
     // Un modello senza dati quel giorno, o con solo alcune ore, pesa in proporzione alle ore che ha.
     const nowH = now.slice(0,13) + ':00';
-    const from = t + 'T01:00', to = addDay(t, 1) + 'T00:00', idx = [];
+    // per la prima riga («Prossime ore») le ore da adesso alle 6 del mattino dopo, come nel suo dettaglio orario
+    const from = t + 'T01:00', to = addDay(t, 1) + (i === 0 ? 'T06:00' : 'T00:00'), idx = [];
     H.time.forEach((x, j) => { if (x >= from && x <= to && (i > 0 || x > nowH)) idx.push(j); });
     const tally = {}; let total = 0;
     SMART.forEach((mm, k) => {
@@ -946,7 +947,7 @@ function renderMain(){
     if (dh.length && idx > 0) rain = prevalentRain(dh);
     let windy = idx > 0 && isWindy(dayHours(d.date)), rel = d.rel, nRest = 0;
     if (idx === 0) {
-      const now = (data.current.time || '').slice(0,13) + ':00', rest = dayHours(d.date).filter(h => h.time > now);
+      const rest = hoursFor(0); // «Prossime ore»: da adesso alle 6 del mattino dopo, come il suo dettaglio orario
       // attendibilità di Oggi: con meno di 3 ore restanti il confronto tra i modelli non è significativo → trattino
       nRest = rest.length;
       if (rest.length < 3) rel = '–';
@@ -977,8 +978,7 @@ const dayHours = date => data.hours.filter(h => h.time >= date + 'T01:00' && h.t
 function todayCode(){
   const c = data.current, d = data.days[0];
   if (!d) return c.code;
-  const now = (c.time || '').slice(0,13) + ':00';
-  return hoursCode(dayHours(d.date).filter(h => h.time > now)) ?? c.code;
+  return hoursCode(hoursFor(0)) ?? c.code;
 }
 // gli altri giorni: media di tutte le ore del giorno (se mancano le ore, il codice del giorno del modello)
 const dayCode = d => hoursCode(dayHours(d.date)) ?? d.code;
